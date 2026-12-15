@@ -1,5 +1,34 @@
 # Source, builds and validation
 
+## v1.5.5 (home-screen tiles)
+
+Based on tag `MU1367-v1.5.4` (test builds: v1.5.5-e, v1.5.5-e2). It does not rebuild CarPlay
+Maps: `package-v155.py` starts from the published v1.5.4 ZIP (SHA-256 pinned) and adds
+`Custom/ui_tuning` (UI-Tune media tile + map tile), two install steps, tile removal before
+uninstall / restore-oem and the v1.5.3-d1 legacy identities (`tools/legacy-revisions.json`,
+revision `release-v1.5.3-d1`). It asserts that the shared `package.legacy_case` renderer and
+`write_payload_checks` reproduce v1.5.4's files before changing them.
+
+`UITuning.jar` is built in the MHI2-UI-Tune repo (`patches/01-home-carplay/audio-tile/build.py`,
+JDK 8, ASM 9.7, `stock.jar` converted from the K4525 `lsd.jxe` with jxe2jar `9eeb45bb`; it
+reproduced P1a-7 byte for byte). `cptile` is the car-tested P1a-7 file. Their
+hashes are pinned in `package-v155.py`.
+
+```sh
+python3 package-v155.py --base-archive CarPlay_Maps_VC_MU1367_791_v1.5.4.zip \
+  --ui-tune ../../../MHI2-UI-Tune --ui-jar UITuning.jar --cptile cptile --output "$PACKAGE"
+python3 tests/test-package.py --package "$PACKAGE" --inputs "$OEM_INPUTS" \
+  --verifier "$HOST_VERIFY" --output "$FILESYSTEM_RESULT"
+```
+
+`OEM_INPUTS` comes from the firmware with `tools/verify-p4521.py`'s `extract()` plus
+`proc/boot/libz.so.2` (stage 1) and `eso/bin/apps/gal` (app image). New tests:
+`test_release_v155_home_tiles`, `test_release_v155_upgrades_ui_tune_p1a_7` (fixture
+`tests/revisions/ui-tune-p1a-7`), `test_release_v153_d1_migrations` and
+`test_release_v153_d1_with_android_auto_migrates` (fixture `tests/revisions/release-v1.5.3-d1`).
+`test_release_v155_refuses_native_wireless` covers the refusal on units with a v1.6.x wireless layer.
+The QNX shell suite (`test-actions-qnx.py`) was not rerun for this package.
+
 Current MU1367 development lives here. The older `port`, `settings-v2` and
 `lanes` trees retain the published baseline recipes and evidence; previously
 shared experimental ZIPs are not rewritten. No step-5/6/7/8 or v3 patch-chain

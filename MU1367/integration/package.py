@@ -49,6 +49,19 @@ def android_auto(sd,custom,feeder_build,main_versions):
             'on_unit_validated':False}
     (root/'manifest.json').write_text(json.dumps(result,indent=2)+'\n');return result
 def sha_text(t):return hashlib.sha256(t.encode()).hexdigest()
+def legacy_case(h,m):
+    """legacy_check() case for one archived controller (its SHA-256 h, manifest m)."""
+    sh=' '+h+')\n  [ "$(cat "$LROOT/VERSION")" = '+m['build_id']+' ] || return 1\n'
+    for k,before in m['before'].items():
+        sh+='  regular "$LROOT/backup/'+k+'" && regular "$LROOT/backup/'+k+'.sha256" || return 1\n'
+        sh+='  [ "$(cat "$LROOT/backup/'+k+'.sha256")" = '+before+' ] && "$P/verify" "$LROOT/backup/'+k+'" '+before+' || return 1\n'
+    # controls: the local v1.5.3-d1 diagnostics build also replaced the steering-wheel controls JAR.
+    paths={'core':'carplaymaps/core.so','menu':'eso/hmi/lsd/jars/VCMenu.jar','guidance':'eso/hmi/lsd/jars/CarPlayMU1367Guidance.jar','reader':'carplay-mu1367/rgi-observer','bridge':'carplaymaps/altscreen-most-bridge','controls':'eso/hmi/lsd/jars/CarPlayClusterControls.jar'}
+    for k,hfile in m['files'].items():
+        sh+='  if [ "$IDENTITY" = "$LROOT/control.sh" ] || [ '+k+' = guidance ];then\n'
+        sh+='   parents "$APP/'+paths[k]+'" && regular "$APP/'+paths[k]+'" && "$P/verify" "$APP/'+paths[k]+'" '+hfile+' || return 1\n  fi\n'
+    sh+='  regular "$LROOT/parent.sha256" && "$P/verify" "$APP/'+m['parent']+'/control.sh" "$(cat "$LROOT/parent.sha256")" || return 1\n'
+    return sh+'  return 0;;\n'
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('runtime','reader-build','artwork-png-build','artwork-png-host','aa-feeder-build','output'):p.add_argument('--'+n,type=Path,required=True)
@@ -115,17 +128,7 @@ legacy_check(){
  regular "$LROOT/verify" && "$P/verify" "$LROOT/verify" "$("$P/verify" "$P/verify")" || return 1
  case "$("$P/verify" "$IDENTITY")" in
 '''
-    for h,m in legacy.items():
-        sh+=' '+h+')\n  [ "$(cat "$LROOT/VERSION")" = '+m['build_id']+' ] || return 1\n'
-        for k,before in m['before'].items():
-            sh+='  regular "$LROOT/backup/'+k+'" && regular "$LROOT/backup/'+k+'.sha256" || return 1\n'
-            sh+='  [ "$(cat "$LROOT/backup/'+k+'.sha256")" = '+before+' ] && "$P/verify" "$LROOT/backup/'+k+'" '+before+' || return 1\n'
-        paths={'core':'carplaymaps/core.so','menu':'eso/hmi/lsd/jars/VCMenu.jar','guidance':'eso/hmi/lsd/jars/CarPlayMU1367Guidance.jar','reader':'carplay-mu1367/rgi-observer','bridge':'carplaymaps/altscreen-most-bridge'}
-        for k,hfile in m['files'].items():
-            sh+='  if [ "$IDENTITY" = "$LROOT/control.sh" ] || [ '+k+' = guidance ];then\n'
-            sh+='   parents "$APP/'+paths[k]+'" && regular "$APP/'+paths[k]+'" && "$P/verify" "$APP/'+paths[k]+'" '+hfile+' || return 1\n  fi\n'
-        sh+='  regular "$LROOT/parent.sha256" && "$P/verify" "$APP/'+m['parent']+'/control.sh" "$(cat "$LROOT/parent.sha256")" || return 1\n'
-        sh+='  return 0;;\n'
+    for h,m in legacy.items():sh+=legacy_case(h,m)
     sh+=' *) return 1;;\n esac\n}\n'
     (root/'legacy-check.sh').write_text(sh)
     (root/'release-versions.sh').write_text('case "$(cat "$MAIN/VERSION")" in\n '+ '|'.join(m['build_id'] for m in variants.values())+') RELEASE_CURRENT=yes;;\n *) RELEASE_CURRENT=no;;\nesac\n')

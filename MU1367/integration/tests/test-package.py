@@ -43,11 +43,12 @@ class Suite(parent.Suite):
         # One numbered line per completed layer, no reboot request before the end.
         lines=out.splitlines()
         planned=int(next(l for l in lines if l.startswith('MU1367_INSTALL_STEPS=')).split('=')[1].split()[0])
-        if total is not None:self.assertEqual(planned,total)
+        # v1.5.5: every install ends with the media tile and map tile steps.
+        if total is not None:self.assertEqual(planned,total+2)
         steps=[l.split(']')[0][1:] for l in lines if re.match(r'^\[\d+/\d+\] MU1367_',l)]
         self.assertEqual(steps,['%d/%d'%(i,planned) for i in range(1,planned+1)],out)
         self.assertIn('MU1367_INSTALL_COMPLETE=%d/%d'%(planned,planned),lines)
-        self.assertEqual([l for l in lines if 'REBOOT_REQUIRED' in l],['MU1367_RELEASE_1_5_4_INSTALLED_FULL_REBOOT_REQUIRED'],out)
+        self.assertEqual([l for l in lines if 'REBOOT_REQUIRED' in l],['MU1367_RELEASE_1_5_5_INSTALLED_FULL_REBOOT_REQUIRED'],out)
         self.assertEqual(lines[-1],'NEXT: disconnect phone/adapter, then select Reboot unit in this menu')
         self.assertFalse((self.root/'ramdisk/.cpmap-install-running').exists())
         return planned
@@ -68,8 +69,8 @@ class Suite(parent.Suite):
                 self.v2(v);before=self.runtime(self.root);self.action('install');self.expected(v)
                 self.assertIn('REMOVE_CHILD_FIRST',self.saved('uninstall',False,'map-only'))
                 new=self.runtime(self.root);self.action('enable-cards');self.action('disable-cards');self.assertEqual(self.runtime(self.root),new)
-                # Documented manual order: the Android Auto layer first, then the main layer.
-                self.saved('uninstall',name='android-auto');self.saved('uninstall');self.compare_without_v3(before)
+                # Documented manual order: the home tiles (v1.5.5), the Android Auto layer, then the main layer.
+                self.remove_tiles();self.saved('uninstall',name='android-auto');self.saved('uninstall');self.compare_without_v3(before)
     def test_v3_commit_faults_restore_parent_and_runtime(self):
         self.v2();before=self.runtime(self.root)
         for dest in ('carplaymaps/core.so','eso/hmi/lsd/jars/CarPlayMU1367Guidance.jar','eso/hmi/lsd/jars/VCMenu.jar','carplay-mu1367/rgi-observer','carplaymaps/altscreen-most-bridge','carplay-mu1367-map-only/control.sh'):
@@ -87,7 +88,7 @@ class Suite(parent.Suite):
     def test_v3_checks_before_writes_and_reset_settings(self):
         # Optional Toolbox examples/customizations are unrelated to this suite.
         for path in list(self.sd.joinpath('Custom').iterdir()):
-            if not (path.name == 'carplay_maps_vc' or path.name == 'carplay_mu1367' or path.name.startswith('carplay_mu1367_')):
+            if not (path.name in ('carplay_maps_vc', 'carplay_mu1367', 'ui_tuning') or path.name.startswith('carplay_mu1367_')):
                 if path.is_dir():shutil.rmtree(path)
                 else:path.unlink()
         before=self.runtime(self.root);ready=self.root/'ramdisk/carplay-altstream.ready';ready.touch();self.action('install',False);ready.unlink();self.assertEqual(self.runtime(self.root),before)
@@ -115,7 +116,7 @@ class Suite(parent.Suite):
                 for name in ('carplay_mu1367','carplay_mu1367_settings','carplay_mu1367_lanes','carplay_mu1367_wireless','carplay_mu1367_artwork')[:min(count,5)]:
                     layer=custom/name;self.run_script(layer/'control.sh',['install',layer])
                 if count==6:self.old_install()
-                out=self.action('install');self.assertIn('RELEASE_1_5_4_INSTALLED',out);self.expected()
+                out=self.action('install');self.assertIn('RELEASE_1_5_5_INSTALLED',out);self.expected()
                 self.progress(out,5+5-min(count,5))
 
     def revision(self, revision, variant='6', tuning=False):
@@ -133,6 +134,12 @@ class Suite(parent.Suite):
         cases=[(release,v,t) for release in ('release-v1.4.1','release-v1.4.2','release-v1.4.3','release-v1.4.3-e','release-v1.4.4-e','release-v1.4.5-e','release-v1.4.6-e','release-v1.4.6','test-v1.5.0-e-pre','release-v1.5.0-e','release-v1.5.1-e','release-v1.5.2-e','release-v1.5.2','release-v1.5.3-e','release-v1.5.3') for v in ('6','7','6-road','7-road') for t in (False,True)]+[('guidance-v3','6',False),('lane-window','6',False),('lane-type','6',False),
                ('safe-area','6',False),('safe-area','7',False),('safe-area','6-road',False),
                ('safe-area','7-road',False),('safe-area','6',True)]
+        self.revision_migrations(cases)
+    def test_release_v153_d1_migrations(self):
+        # Local v1.5.3-d1 diagnostics build: its main layer also replaced the steering-wheel controls JAR.
+        controls=self.app/'eso/hmi/lsd/jars/CarPlayClusterControls.jar'
+        self.revision_migrations([('release-v1.5.3-d1',v,t) for v in ('6','7','6-road','7-road') for t in (False,True)],controls)
+    def revision_migrations(self,cases,controls=None):
         for revision,variant,tuning in cases:
             with self.subTest(revision=revision,variant=variant,tuning=tuning):
                 shutil.rmtree(self.root);shutil.copytree(self.seed,self.root)
@@ -140,12 +147,16 @@ class Suite(parent.Suite):
                 r=self.app/'carplay-mu1367-guidance-v3'
                 version=(r/'VERSION').read_text()
                 backups={f.name:sha(f.read_bytes()) for f in (r/'backup').iterdir()}
+                if controls:
+                    m=json.loads((self.revisions/revision/'carplay_mu1367_guidance_v3'/variant/'manifest.json').read_text())
+                    self.assertEqual(sha(controls.read_bytes()),m['files']['controls'])
                 stage=self.action('install');self.assertIn('MIGRATION_BASE_RESTORED',stage);self.assertIn('MU1367_STAGE_1_OF_2_COMPLETE',stage)
+                if controls:self.assertEqual(sha(controls.read_bytes()),m['before']['controls'])
                 self.assertNotIn('MU1367_INSTALL_STEPS=',stage)
                 before=self.runtime(self.root)
                 self.assertIn('FULL_REBOOT_REQUIRED',self.action('install',False))
                 self.assertEqual(before,self.runtime(self.root))
-                self.reboot();out=self.action('install');self.assertIn('RELEASE_1_5_4_INSTALLED',out);self.expected(variant);self.progress(out,3)
+                self.reboot();out=self.action('install');self.assertIn('RELEASE_1_5_5_INSTALLED',out);self.expected(variant);self.progress(out,3)
                 archives=list(self.app.glob('carplay-mu1367-guidance-v3.removed-*'))
                 self.assertEqual(len(archives),1);self.assertEqual((archives[0]/'VERSION').read_text(),version)
                 self.assertEqual({f.name:sha(f.read_bytes()) for f in (archives[0]/'backup').iterdir()},backups)
@@ -159,6 +170,10 @@ class Suite(parent.Suite):
                ('release-v1.5.2','release-v1.5.2','6'),('release-v1.5.2','release-v1.5.2','7-road'),
                ('release-v1.5.3-e','release-v1.5.3-e','6'),('release-v1.5.3-e','release-v1.5.3-e','7-road'),
                ('release-v1.5.3','release-v1.5.3','6'),('release-v1.5.3','release-v1.5.3','7-road')]
+        self.android_auto_migrations(cases)
+    def test_release_v153_d1_with_android_auto_migrates(self):
+        self.android_auto_migrations([('release-v1.5.3-d1','release-v1.5.3-d1',v) for v in ('6','7-road')])
+    def android_auto_migrations(self,cases):
         upstream='6c5210cac43699caf027b1f217dc39f4fe87c8b2aee3fa6366c20856772f9c35'
         for main_rev,aa_rev,variant in cases:
             with self.subTest(main=main_rev,aa=aa_rev,variant=variant):
@@ -175,9 +190,55 @@ class Suite(parent.Suite):
                 self.assertEqual((layer/'STATE').read_text().strip(),'removed');self.assertEqual(sha(gal.read_bytes()),factory_gal)
                 # Stage 1 restores the upstream bridge from the old main snapshot (if it owned one).
                 self.assertEqual(sha(bridge.read_bytes()),upstream)
-                self.reboot();out=self.action('install');self.assertIn('RELEASE_1_5_4_INSTALLED',out);self.expected(variant);self.progress(out,3)
+                self.reboot();out=self.action('install');self.assertIn('RELEASE_1_5_5_INSTALLED',out);self.expected(variant);self.progress(out,3)
                 self.assertEqual((self.app/'carplay-mu1367-android-auto/STATE').read_text().strip(),'installed')
                 self.action('uninstall');self.assertEqual(sha(bridge.read_bytes()),upstream);self.assertEqual(sha(gal.read_bytes()),factory_gal)
+    def tiles(self):
+        state=self.app/'ui-tuning/01-audio-tile/STATE'
+        return ((self.app/'eso/hmi/lsd/lsd.sh').read_text().count('$BASE_DIR/lsd/jars/UITuning.jar:'),
+                state.read_text().strip() if state.exists() else None,(self.app/'ui-tuning/02-map-tile/ENABLED').exists(),
+                (self.app/'eso/hmi/lsd/jars/UITuning.jar').exists())
+    def remove_tiles(self):
+        self.run_script(self.app/'ui-tuning/02-map-tile/control.sh',['-','uninstall'])
+        self.run_script(self.app/'ui-tuning/01-audio-tile/control.sh',['-','uninstall'])
+        self.assertEqual(self.tiles(),(0,'removed',False,False))
+    def test_release_v155_home_tiles(self):
+        out=self.action('install');self.progress(out);self.expected();self.assertEqual(self.tiles(),(1,'installed',True,True))
+        ui=self.sd/'Custom/ui_tuning'
+        self.assertEqual(sha((self.app/'eso/hmi/lsd/jars/UITuning.jar').read_bytes()),sha((ui/'01-audio-tile/UITuning.jar').read_bytes()))
+        for f in ('cptile','run.sh'):self.assertEqual(sha((self.app/'ui-tuning/02-map-tile'/f).read_bytes()),sha((ui/'02-map-tile'/f).read_bytes()))
+        st=self.action('status');self.assertIn('UITUNE_P1A_STATE=installed',st);self.assertIn('UITUNE_MAP_STATE=installed',st)
+        after=self.runtime(self.root)
+        # A v1.5.4 unit: CarPlay layers current, no tiles. One pass adds only the tiles.
+        self.remove_tiles();out=self.action('install');self.assertNotIn('STAGE_1_OF_2',out);self.progress(out,3)
+        self.assertEqual(self.runtime(self.root),after);self.assertEqual(self.tiles(),(1,'installed',True,True))
+        self.progress(self.action('install'),3);self.assertEqual(self.runtime(self.root),after)
+        # Uninstall takes the tiles out first, then the main layer; only the UITuning token leaves lsd.sh.
+        self.action('uninstall');self.assertEqual(self.tiles(),(0,'removed',False,False))
+        self.assertFalse((self.app/'ui-tuning/02-map-tile').exists())
+        self.action('install');self.expected();self.assertEqual(self.tiles(),(1,'installed',True,True))
+        self.action('restore-oem');self.assertEqual(self.runtime(self.root),self.original);self.assertFalse((self.app/'eso/hmi/lsd/jars/UITuning.jar').exists())
+    def test_release_v155_refuses_native_wireless(self):
+        # v1.6.x keeps v1.5.4's main build_ids: without the refusal its base would pass as current.
+        self.action('install');w=self.app/'carplay-mu1367-wireless-native-v161t2';w.mkdir();before=self.runtime(self.root)
+        for state in ('installed','prepared',None):
+            (w/'STATE').unlink(missing_ok=True)
+            if state:(w/'STATE').write_text(state+'\n')
+            for a in ('install','uninstall','recover','restore-oem','enable-cards','aa-disable'):
+                self.assertIn('NATIVE_WIRELESS_INSTALLED',self.action(a,False));self.assertEqual(self.runtime(self.root),before)
+        self.action('status')
+        (w/'STATE').write_text('removed\n');self.progress(self.action('install'),3);self.assertEqual(self.runtime(self.root),before)
+    def test_release_v155_upgrades_ui_tune_p1a_7(self):
+        # A v1.5.4 unit with the separately installed, car-tested UI-Tune P1a-7 media tile and map tile.
+        self.action('install');self.remove_tiles();after=self.runtime(self.root)
+        fx=self.revisions/'ui-tune-p1a-7';card=self.root/'fs/sda0';card.mkdir(parents=True);shutil.copytree(fx/'Custom',card/'Custom')
+        self.assertIn('UITUNE_P1A_INSTALLED_REBOOT_REQUIRED',self.run_script(fx/'uitune_p1a.sh',['/fs/sda0','install']))
+        self.assertIn('UITUNE_MAP_INSTALLED_NO_REBOOT_NEEDED',self.run_script(fx/'uitune_map.sh',['/fs/sda0','install']))
+        old=sha((self.app/'eso/hmi/lsd/jars/UITuning.jar').read_bytes());self.assertEqual(self.tiles(),(1,'installed',True,True))
+        out=self.action('install');self.assertIn('UITUNE_P1A_UPGRADED_FROM=UITUNE-P1A-'+old[:12],out);self.progress(out,3)
+        self.assertEqual(sha((self.app/'eso/hmi/lsd/jars/UITuning.jar').read_bytes()),sha((self.sd/'Custom/ui_tuning/01-audio-tile/UITuning.jar').read_bytes()))
+        self.assertEqual(self.tiles(),(1,'installed',True,True));self.assertIn('UITUNE_P1A_STATE=installed',self.action('status'))
+        self.action('uninstall');self.assertEqual(self.tiles(),(0,'removed',False,False))
     def snapshots(self):
         out=self.action('snapshots');rows=re.findall(r'^[ >]\[(\d+)\] (\S+) (\d+) KB - (.+)$',out,re.M)
         self.assertEqual([int(r[0]) for r in rows],list(range(1,len(rows)+1)),out)
@@ -259,7 +320,7 @@ class Suite(parent.Suite):
         (tools/'mv').write_text('#!/bin/ksh\nif [ "$2" = '+shlex.quote(str(target))+' ] && [ ! -f '+shlex.quote(str(once))+' ];then : > '+shlex.quote(str(once))+';exit 1;fi\nexec '+shlex.quote(shutil.which('mv'))+' "$@"\n');(tools/'mv').chmod(0o755)
         out=self.run_script(self.p/'actions.sh',['install',self.p],False,dict(self.env,PATH=str(tools)+':'+self.env['PATH']))
         self.assertIn('SNAPSHOT_RESTORED',out);self.assertIn('MU1367_GUIDANCE_V3_SUITE_FAIL=MAP_ONLY_INSTALL_FAILED_USE_RECOVERY',out)
-        self.assertNotIn('MU1367_INSTALL_COMPLETE',out);self.assertNotIn('RELEASE_1_5_4_INSTALLED',out);self.assertNotIn('NEXT: disconnect',out)
+        self.assertNotIn('MU1367_INSTALL_COMPLETE',out);self.assertNotIn('RELEASE_1_5_5_INSTALLED',out);self.assertNotIn('NEXT: disconnect',out)
         self.assertFalse((self.root/'ramdisk/.cpmap-install-running').exists());self.compare_without_v3(before)
     def test_release_unknown_or_corrupt_legacy_refused_before_writes(self):
         self.v2();self.revision('release-v1.4.1');r=self.app/'carplay-mu1367-guidance-v3'
@@ -286,6 +347,6 @@ def main():
         for n,h in inventory.items():assert sha(z.read(n))==h==sha((sd/n).read_bytes()),n
     tests=ARGS.tests or [n for n in Suite.__dict__ if n.startswith('test_')]
     r=unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(Suite(n) for n in tests))
-    result={'passed':r.wasSuccessful(),'tests':r.testsRun,'inventory_checks':len(inventory),'archive_sha256':m['archive_sha256'],'mounts_and_sync_mocked_on_host':True,'on_unit_validated':False}
+    result={'passed':r.wasSuccessful(),'tests':r.testsRun,'test_names':tests,'inventory_checks':len(inventory),'archive_sha256':m['archive_sha256'],'mounts_and_sync_mocked_on_host':True,'on_unit_validated':False}
     ARGS.output.write_text(json.dumps(result,indent=2)+'\n');raise SystemExit(not r.wasSuccessful())
 if __name__=='__main__':main()

@@ -1,6 +1,12 @@
-> **Current complete stable release: [v1.6.1](../../releases/MU1367/v1.6.1/START_HERE.md).** This directory retains its exact v1.5.4 base and compatibility migrations; the current stable release builder and recovery flow are in [wireless-native/stable](../wireless-native/stable/README.md).
-
 # Known issues and planned work
+
+## Day/night and native wireless (v1.5.5)
+
+- **Day/night on the latest iOS releases.** The CarPlay map on the AID, and so on the home
+  screen, may not follow the car's day/night mode. A fix is in progress; it is not in v1.5.5.
+- **Native wireless CarPlay** is not part of v1.5.5. It is being actively worked on and the
+  next wireless release will follow in the near future.
+  v1.5.5 refuses to change a unit that has a v1.6.x wireless layer installed.
 
 ## Arrival time and stream test (since v1.5.4)
 

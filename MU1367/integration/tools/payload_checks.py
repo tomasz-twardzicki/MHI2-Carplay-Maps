@@ -12,8 +12,9 @@ CHECKER_ROOTS = (
 def write_payload_checks(custom):
     # Other Custom folders belong to independent Toolbox functions. Users may
     # remove their examples or supply their own files without changing CarPlay.
+    # ui_tuning: the home-screen tiles installed by the release since v1.5.5-e.
     roots = sorted(p for p in custom.iterdir() if p.is_dir() and (
-        p.name in ('carplay_maps_vc', 'carplay_mu1367') or
+        p.name in ('carplay_maps_vc', 'carplay_mu1367', 'ui_tuning') or
         p.name.startswith('carplay_mu1367_')))
     checks = []
     for root in roots:

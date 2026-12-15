@@ -1,0 +1,15 @@
+{
+  "build_id": "mu1367-turn-cards-7f0cc0fd013f",
+  "before": {
+    "core": "5caf6804ec2094142e8e1402bcc75b5b1adb856e16b6216d7b0bea94023e78e7",
+    "menu": "6388e8bc33f26647f61db5662063370d6c7d1b7b0f88d20d4973cc6305c9ac0b",
+    "parent": "e23ea2b0761b0ac40a1e936595f1421d9dd4d664353c67f2b0db3cf461a9aa6f"
+  },
+  "files": {
+    "core": "be37cacf5848bed21895bdb8e8fe4d7ffc4f2c3748468b48f41a171c07d2b0b5",
+    "menu": "74766a645ba7b84f5718f4e481d230cc4a6e933ebea7eeff2c58227b94a604b0"
+  },
+  "parent": "carplay-mu1367-guidance-v3",
+  "variant": "7-road",
+  "on_unit_validated": false
+}

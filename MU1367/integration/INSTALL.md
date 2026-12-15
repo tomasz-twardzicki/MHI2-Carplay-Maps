@@ -1,6 +1,4 @@
-> **Current complete stable release: [v1.6.1](../../releases/MU1367/v1.6.1/START_HERE.md).** This directory retains its exact v1.5.4 base and compatibility migrations; the current stable release builder and recovery flow are in [wireless-native/stable](../wireless-native/stable/README.md).
-
-# MU1367 / 791 v1.5.4 — complete installation and update
+# MU1367 / 791 v1.5.5 — complete installation and update
 
 For **MHI2_ER_VWG13_K4525 or MHI2_ER_VWG13_P4521 MU1367 + AID 791
 (12.3 inch)**. Both trains have been tested in vehicles. AID 790, MU1427 and other
@@ -10,7 +8,9 @@ The installer reports `MU1367_FIRMWARE_TYPE=P4521` or `K4525` when
 RCC train information is available. Without it, the shared exact firmware hash
 is reported as `K4525_OR_P4521_HASH_MATCH`; it cannot distinguish these trains.
 
-**Stable release.** v1.5.4 is v1.5.3 plus the OEM arrival-time setting on the AID and a
+**Stable release.** v1.5.5 is v1.5.4 plus CarPlay on the home screen (see
+[Home-screen tiles](#home-screen-tiles-since-v155)). Everything else is v1.5.4.
+v1.5.4 is v1.5.3 plus the OEM arrival-time setting on the AID and a
 Toolbox stream test (see [Arrival time and stream test](#arrival-time-and-stream-test-since-v154)).
 v1.5.3 added a startup animation on the AID and a higher video-bridge priority (see
 [Startup animation and bridge priority](#startup-animation-and-bridge-priority-since-v153-e)).
@@ -23,12 +23,20 @@ Google Maps picture on the AID and native VW turn arrows from an Android phone.
 install action installs CarPlay and Android Auto together. It saves the originals for
 rollback, including the factory Android Auto receiver. See [RELEASE-NOTES.md](RELEASE-NOTES.md).
 
+**Known issue:** on the latest iOS releases the CarPlay map may not follow the car's day/night
+mode. A fix is in progress.
+
+**Native wireless CarPlay** is not included; it is being actively worked on and the next wireless
+release will follow in the near future. If a **v1.6.x native wireless** release is installed,
+v1.5.5 refuses to change it: select **Remove wireless and restore v1.5.4** from the v1.6.x SD, fully reboot, then
+install v1.5.5.
+
 If the previous standalone reader test is installed, restore it first using
 its saved controller and fully reboot. Audio R1/R2 test layers and the artwork
 refresh test from v1.4.5 (**Tuning > Remove artwork test**) must be removed before a
 base upgrade, because the release retains the original audio runtime.
 
-Verify `CarPlay_Maps_VC_MU1367_791_v1.5.4.zip` with the adjacent `SHA256SUMS.txt`.
+Verify `CarPlay_Maps_VC_MU1367_791_v1.5.5.zip` with the adjacent `SHA256SUMS.txt`.
 Extract to a clean FAT32 SD root; do not merge older SD contents. Keep this SD
 and copy all recovery snapshots off the unit after a successful installation.
 
@@ -42,7 +50,39 @@ menus and scripts** from this SD. The established refresh command on MMX is:
 
 Use `/fs/sdb0` throughout if appropriate. From RCC enter MMX with `on -f mmx`.
 Under **MQB Coding > Customization > CarPlay Maps VC**, verify the banner reads
-**MU1367 / 791 v1.5.4 (CarPlay + Android Auto)**. Do not use scripts left from an earlier SD.
+**MU1367 / 791 v1.5.5 (CarPlay + Android Auto, home tiles)**. Do not use scripts left from an earlier SD.
+
+## Home-screen tiles (since v1.5.5)
+
+The normal install action ends with two more steps, `MU1367_HOME_MEDIA_TILE_INSTALLED` and
+`MU1367_HOME_MAP_TILE_INSTALLED`:
+
+- **Media tile** (UI-Tune P1a): with CarPlay as the audio source, the small home tile is the
+  car's media tile with CarPlay's title, artist and cover; its controls go to CarPlay.
+  It adds `UITuning.jar` to CarPlay Maps' Java boot line in `lsd.sh` and keeps a snapshot
+  under `/mnt/app/ui-tuning/01-audio-tile`.
+- **Map tile** (UI-Tune P1b): the big home tile shows the CarPlay map while CarPlay is
+  connected. Files under `/mnt/app/ui-tuning/02-map-tile`; `lsd.sh` is not changed.
+- **Tap on the map tile or its header** opens CarPlay while the CarPlay map is chosen and
+  available; otherwise the OEM navigation, as stock.
+- **Hold the map tile for about a second and let go** to switch it between the CarPlay and the
+  OEM map (CarPlay connected). The CarPlay map takes 2–4 s to appear. The choice is kept in
+  `/mnt/icab/persistent/cpmap-ui/home-map.oem`; *Reset saved MU UI settings* returns to the
+  CarPlay map after the reboot.
+
+From **v1.5.4** the install is a single pass: the CarPlay layers are already current, the
+tiles are added, then reboot. From **v1.5.3-d1** and older releases it is the usual
+two-stage update. An earlier UI-Tune P1a / map tile is upgraded in place.
+
+**Status** prints `UITUNE_P1A_STATE=` and `UITUNE_MAP_STATE=` (`installed`, `older`,
+`drift`, `not-installed`) after the CarPlay layers and saves the tile logs to `Log/`.
+**Uninstall** and **Restore complete OEM state** remove the tiles first. Without the SD:
+
+    /bin/ksh /mnt/app/ui-tuning/02-map-tile/control.sh - uninstall
+    /bin/ksh /mnt/app/ui-tuning/01-audio-tile/control.sh - uninstall
+
+then reboot. If the screen stays black after a reboot, use the UI-Tune rescue card
+(`MU1367_UI-tuning_rescue_p1a-3-rollback.zip`).
 
 ## Install / update
 
@@ -76,7 +116,7 @@ numbered or experimental steps need to be selected separately.
   The old removed snapshot is verified and archived, never overwritten.
 
 The final success message is
-**`MU1367_RELEASE_1_5_4_INSTALLED_FULL_REBOOT_REQUIRED`**, preceded by
+**`MU1367_RELEASE_1_5_5_INSTALLED_FULL_REBOOT_REQUIRED`**, preceded by
 `MU1367_INSTALL_COMPLETE=N/N`. Disconnect the phone/adapter, then select
 **Reboot unit (after install completes)** in the same menu. That entry refuses to
 reboot while an installation is still running and otherwise uses the Toolbox's

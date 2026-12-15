@@ -36,7 +36,30 @@ The baseline project is by **omonob (QCDWJ)**. **tomasz-twardzicki** developed t
 
 ## Latest MU1367 / 791 changes
 
-**[MU1367 v1.6.1](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.6.1)** is the stable release for K4525/P4521 MU1367 + AID 791.
+**[MU1367 v1.5.5](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.5)** is the stable release for K4525/P4521 MU1367 + AID 791.
+
+### New features
+
+![MU1367 home screen: the CarPlay map in the big navigation tile and the CarPlay track with its cover in the media tile](./assets/mu1367-home-screen-carplay.jpg)
+
+*CarPlay on the MU1367 home screen: photo from the car, cropped and straightened.*
+
+- **CarPlay map on the home screen:** the big tile shows the live CarPlay map in place of the OEM navigation map.
+- **Tap the map to open CarPlay** instead of the OEM navigation.
+- **Hold the map to choose its source:** a long press switches the tile between the CarPlay and the OEM map; the choice is kept.
+- **CarPlay in the media tile:** title, artist and cover of the CarPlay track; play/pause, swipes and a tap control CarPlay.
+- **Part of the normal install:** one pass from v1.5.4; the usual two-stage update from older releases. Everything else is v1.5.4, byte for byte.
+
+Read the [v1.5.5 install/update/restore guide](releases/MU1367/v1.5.5/START_HERE.md).
+
+> [!NOTE]
+> **Known issue: day/night on the latest iOS releases.** The CarPlay map may not follow the car's day/night mode. A fix is in progress.
+>
+> **Native wireless CarPlay** is being actively worked on and the next wireless release will follow in the near future. v1.5.5 does not include it, and refuses to install over a v1.6.x wireless release (remove wireless with its own SD first).
+
+### Native wireless line (v1.6.x)
+
+**[MU1367 v1.6.1](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.6.1)** is the existing native wireless release, a separate line without the home-screen tiles.
 
 - **Native wireless CarPlay:** maps on the AID, native route/lane guidance and OEM RHD/LHD forwarding. The runtime is unchanged from the successful v1.6.1-e-test2 vehicle test.
 - **Wireless tuning:** 40 FPS request, IDR8 and 150 ms adaptive smoothing by default, with independent GEM FPS/IDR/smoothing choices. Startup retains the receiver PID, keeps fallback IDR requests until its cadence is active, and recovers missing decoder configuration.
@@ -47,7 +70,7 @@ The baseline project is by **omonob (QCDWJ)**. **tomasz-twardzicki** developed t
 Read the [v1.6.1 install/update/restore guide](releases/MU1367/v1.6.1/START_HERE.md). First uncached driving-side negotiation may need one reconnect after HMI startup. Endurance and every tuning combination are not claimed as tested.
 
 Source is in `MU1367/wireless-native/stable`, with the v1.5.4 base retained in `MU1367/integration`.
-[MU1367 v1.5.4](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.4) remains the previous stable release.
+[MU1367 v1.5.4](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.4) is the previous stable release without the home-screen tiles.
 
 **[MU1367 v1.4.3](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.4.3)**
 adds **experimental P4521 installation** with all current features, retaining the
@@ -74,7 +97,7 @@ unverified and no adapter firmware patch is included. Blank unused-lane slots
 match OEM behavior. Refined symbols, OEM recalculation messages, names above the
 arrow, and Apple Maps/Waze support remain planned. See [known issues and TODOs](./MU1367/integration/KNOWN-ISSUES.md).
 
-Use the [stable v1.6.1 installation and recovery guide](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/blob/MU1367-v1.6.1/releases/MU1367/v1.6.1/START_HERE.md)
+Use the [stable v1.5.5 installation and recovery guide](./releases/MU1367/v1.5.5/START_HERE.md)
 and [maintained source/build guide](./MU1367/integration/DEVELOPMENT.md).
 Earlier packages and tags remain unchanged. These changes apply to exact
 **K4525 or P4521 MU1367 + AID 791**, separately from the MU1427 release below.
@@ -114,11 +137,12 @@ The original standalone profiles remain available ([see below](#origin-and-upstr
 
 ## Download
 
-**MU1367 / AID 791 — v1.6.1 complete integration:**
-[Release](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.6.1) ·
-[Full Toolbox ZIP](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/download/MU1367-v1.6.1/CarPlay_Maps_VC_MU1367_791_v1.6.1.zip) ·
-[SHA-256](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/download/MU1367-v1.6.1/SHA256SUMS.txt).
-Previous stable v1.5.2: [Release](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.2).
+**MU1367 / AID 791 — v1.5.5 complete integration:**
+[Release](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.5) ·
+[Full Toolbox ZIP](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/download/MU1367-v1.5.5/CarPlay_Maps_VC_MU1367_791_v1.5.5.zip) ·
+[SHA-256](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/download/MU1367-v1.5.5/SHA256SUMS.txt).
+Previous stable v1.5.4: [Release](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.4).
+Native wireless line v1.6.1: [Release](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.6.1).
 Read [installation, migration and recovery](./MU1367/integration/INSTALL.md).
 Supports K4525 and P4521, both tested in vehicles.
 The same SD includes the complete fresh-install path and independent OEM reset.
@@ -140,6 +164,7 @@ confirmed working MU1427 baseline**, rather than the earlier initial port.
 
 | Release | Published | Changes | Previous tag |
 | --- | --- | --- | --- |
+| [MU1367 / 791 v1.5.5](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.5) | 2026-12-15 | Stable release: v1.5.4 plus CarPlay on the home screen. CarPlay map in the big tile, a tap on it opens CarPlay instead of the OEM navigation, a long press switches between the CarPlay and the OEM map, CarPlay title/artist/cover and controls in the media tile; installed by the normal action and removed by uninstall / OEM restore. Refuses to run over a v1.6.x wireless layer. Known issue: day/night on the latest iOS releases (fix in progress). Native wireless not included. | [MU1367-v1.5.4](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.4) |
 | [MU1367 / 791 v1.6.1](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.6.1) | 2026-11-19 | Stable native wireless CarPlay: vehicle-confirmed test2 runtime, AID maps/guidance, OEM RHD/LHD refresh/cache, 40 FPS / IDR8 / 150 ms tuning defaults. Unified saved-layer/reboot upgrades from v1.5.3/v1.5.4 and wireless candidates, complete OEM restore and combined diagnostics export. v1.5.4 wired features retained; wireless media and full Android Auto validation remain pending. | [MU1367-v1.5.4](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.4) |
 | [MU1367 / 791 v1.5.4](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.4) | 2026-11-17 | Stable release on v1.5.3 (ZIP `c56fa518…`): the AID follows the OEM arrival-time setting during CarPlay guidance (unit clock plus remaining time), and a Toolbox stream test sets any fps 20–40 and key frame every 5–15 frames. Video bridges and feeder rebuilt from the v1.5.3 sources with a newer compiler. Verified off the unit, not yet tested in a car. |
 | [MU1367 / 791 v1.5.3](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1367-v1.5.3) | 2026-11-16 | Stable release of the vehicle-tested v1.5.3-e build (ZIP `011d37a7…`): startup animation on the AID (once per boot by default, every connection or off) and video-bridge priority 14. Fix: after the clip, the bridge notes which frames to skip before requesting the key frame, so a fast answer is never skipped. Android Auto included, not yet fully tested. |
@@ -174,7 +199,7 @@ versioned release links above for downloads.
 
 ## Installation
 
-**MU1367:** follow the [complete v1.4.5 guide](./MU1367/integration/INSTALL.md). The steps below are
+**MU1367:** follow the [complete v1.5.5 guide](./MU1367/integration/INSTALL.md). The steps below are
 for **MU1427**.
 
 Use the **full native-guidance MQB Toolbox bundle** described above. The [full installation guide](./MU1427/route-guidance/INSTALL.md) includes recovery commands and the first installation check.

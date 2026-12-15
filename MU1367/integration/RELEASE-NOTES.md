@@ -1,4 +1,57 @@
-> **Current complete stable release: [v1.6.1](../../releases/MU1367/v1.6.1/START_HERE.md).** This directory retains its exact v1.5.4 base and compatibility migrations; the current stable release builder and recovery flow are in [wireless-native/stable](../wireless-native/stable/README.md).
+# MU1367 v1.5.5 — stable: CarPlay on the home screen
+
+**Stable release** for **K4525 / P4521 MU1367 + AID 791**: v1.5.4 plus CarPlay on the home
+screen, now part of the normal install. The tiles, the tap and the
+hold were confirmed working in a car with the v1.5.5-e2 test build, which has the same payloads.
+
+- **Media tile.** With CarPlay as the audio source, the small home tile is the car's own
+  media tile with CarPlay's title, artist and cover (cover: compressed artwork, installed by
+  default) and the iPod source icon. Play/pause, swipes and a tap control CarPlay; they never
+  switch the audio to the car's own media player. This is UI-Tune P1a-7.
+- **Map tile.** On the home screen with CarPlay connected, the big tile shows the CarPlay map
+  (the cluster map stream) in place of the OEM navigation map. After another screen the stock
+  map shows for 2–4 s, then the CarPlay map again. This is UI-Tune P1b (P1a-7).
+- **Tap the map tile to open CarPlay.** A tap on the big tile or on its header opens CarPlay
+  instead of the OEM navigation, also in the 2–4 s before the CarPlay map appears. Without
+  CarPlay or its map stream, or with the OEM map chosen, it opens the OEM navigation as before.
+- **Hold the map tile to choose its map.** Press the big tile for about a second and let go: it
+  switches between the CarPlay map and the OEM map. The choice is kept after a reboot.
+  *Reset saved MU UI settings* returns to the CarPlay map. The AID is not affected.
+
+Every CarPlay Maps layer (video, guidance, menus, both `core.so`, audio, artwork, Android
+Auto) is the v1.5.4 one, byte for byte. Only the release scripts, menu banner and documents
+change.
+
+**Known issues and planned work**
+
+- **Day/night on the latest iOS releases.** The CarPlay map on the AID, and so on the home
+  screen, may not follow the car's day/night mode. A fix is in progress; it is not in v1.5.5.
+- **Native wireless CarPlay** is not part of v1.5.5. It is being actively worked on and the
+  next wireless release will follow in the near future.
+
+**Units with v1.6.x native wireless.** v1.5.5 does not contain the wireless layer and refuses
+to install, uninstall or restore while one is present
+(`NATIVE_WIRELESS_INSTALLED_REMOVE_IT_WITH_ITS_OWN_V1_6_SD_AND_REBOOT_FIRST`). To move to
+v1.5.5, select **Remove wireless and restore v1.5.4** from the v1.6.x SD, fully reboot, then install v1.5.5. To keep
+native wireless, stay on v1.6.x.
+
+**Updating.**
+- From **v1.5.4** (or the v1.5.5-e / v1.5.5-e2 test builds): one install pass (the CarPlay layers are already current), then reboot.
+- From **v1.5.3-d1** (the local diagnostics build): the two-stage update, as from any older
+  release: install → full reboot → install again. Stage 1 also puts back the steering-wheel
+  controls JAR that d1 replaced.
+- From any other supported release: the two-stage update, unchanged.
+- If you installed **UI-Tune P1a / the map tile** separately: the install upgrades them in
+  place. Keep using the UI-Tune menu only for status; do not install older UI-Tune packages
+  over this release.
+
+**Removal.** *Uninstall* and *Restore complete OEM state* remove both tiles first (their own
+saved controllers), then continue as before. Recovery > *Remove latest update* (recover)
+leaves the tiles alone. The rescue card from UI-Tune
+(`MU1367_UI-tuning_rescue_p1a-3-rollback.zip`) still removes the tiles if the screen stays
+black after a reboot.
+
+## Retained v1.5.4 release notes
 
 # MU1367 v1.5.4 — stable: arrival time on the AID, stream test
 

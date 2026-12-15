@@ -1,0 +1,57 @@
+{
+  "passed": true,
+  "version": "1.5.5",
+  "archive_sha256": "13ffc6915af415f0904e1f43fea32c1978ce57412dc75a18e5717f056ec1692f",
+  "archive_bytes": 15722456,
+  "base_archive_sha256": "c56fa5187ad11895d29ac5c61ae9b29a963bf4b1fc552ea14fe06f23e4e48ba0",
+  "inventory_checks": 655,
+  "package_tests": {
+    "passed": 20,
+    "names": [
+      "test_failed_step_stops_progress_and_clears_marker",
+      "test_install_running_marker_and_reboot_unit",
+      "test_release_legacy_tuning_and_corrupt_parent_refused",
+      "test_release_published_prefixes_and_integrated_arrows",
+      "test_release_published_v15x_with_android_auto_migrates",
+      "test_release_supported_revision_migrations",
+      "test_release_unknown_or_corrupt_legacy_refused_before_writes",
+      "test_release_v153_d1_migrations",
+      "test_release_v153_d1_with_android_auto_migrates",
+      "test_release_v155_home_tiles",
+      "test_release_v155_refuses_native_wireless",
+      "test_release_v155_upgrades_ui_tune_p1a_7",
+      "test_saved_snapshots_list_select_remove",
+      "test_v3_all_four_existing_v2_upgrade_restore",
+      "test_v3_checks_before_writes_and_reset_settings",
+      "test_v3_commit_faults_restore_parent_and_runtime",
+      "test_v3_fresh_repeat_optional_and_oem",
+      "test_v3_lane_status_and_legacy_restore_wrappers",
+      "test_v3_old_optional_tuning_refuses_update",
+      "test_v3_removed_snapshot_and_corruption_protection"
+    ],
+    "environment": "macOS host; mounts and sync mocked"
+  },
+  "vehicle_test": {
+    "build": "v1.5.5-e2",
+    "archive_sha256": "333256e84d4098594431946f0624cf6e82ca98d9842f2364a4f859b674ee4270",
+    "confirmed": [
+      "media tile",
+      "map tile",
+      "tap opens CarPlay",
+      "hold switches the map"
+    ],
+    "files_changed_since": [
+      "DEVELOPMENT.md",
+      "MU1367_RELEASE_MANIFEST.json",
+      "README.md",
+      "RELEASE-NOTES.md",
+      "START_HERE.md",
+      "Toolbox/GEM/carplay-maps-vc.esd"
+    ]
+  },
+  "limits": [
+    "This exact ZIP was not itself installed in a car; its payloads are those of v1.5.5-e2.",
+    "QNX shell and factory Java VM suites were not rerun for v1.5.5.",
+    "Android Auto is not yet fully tested."
+  ]
+}

@@ -1,9 +1,13 @@
-> **Current complete stable release: [v1.6.1](../../releases/MU1367/v1.6.1/START_HERE.md).** This directory retains its exact v1.5.4 base and compatibility migrations; the current stable release builder and recovery flow are in [wireless-native/stable](../wireless-native/stable/README.md).
+# MU1367 / 791 integration v1.5.5 — stable
 
-# MU1367 / 791 integration v1.5.4 — stable
+**v1.5.5 is the recommended release** ([release files](../../releases/MU1367/v1.5.5/README.md)).
+Native wireless CarPlay is not included: it is being actively worked on
+([wireless-native](../wireless-native/README.md)) and the next wireless release will follow in the near future.
 
-**v1.5.4 is the recommended release** ([release files](../../releases/MU1367/v1.5.4/README.md)).
-
+- **v1.5.5:** CarPlay on the home screen: the CarPlay map in the big tile, a tap on it opens
+  CarPlay, a long press switches between the CarPlay and the OEM map, and the media tile shows CarPlay's title, artist and cover.
+  Known issue: on the latest iOS releases the map may not follow the car's day/night mode (fix in progress).
+  Source: [ui-tune](../ui-tune/README.md).
 - **v1.5.4:** the AID follows the OEM navigation's arrival-time setting during CarPlay
   guidance (the unit's clock plus the remaining time), and a Toolbox stream test tries
   any map rate from 20 to 40 fps with a key frame every 5 to 15 frames. Not yet tested in
@@ -35,7 +39,7 @@ Supports **K4525 and P4521 MU1367 + AID 791**, both tested in vehicles.
 - [Reader recovery behavior](READER-RECOVERY.md)
 - [Reroute capture analysis](evidence/REROUTE-2026-11-05.md)
 - [Apple Maps / Waze capture analysis](evidence/APP-GUIDANCE-2026-11-04.md)
-- [Release files](../../releases/MU1367/v1.5.4/README.md) (previous stable: [v1.5.3](../../releases/MU1367/v1.5.3/README.md))
+- [Release files](../../releases/MU1367/v1.5.5/README.md) (previous: [v1.5.4](../../releases/MU1367/v1.5.4/README.md))
 - [Known issues](KNOWN-ISSUES.md)
 - [Independent OEM reset](RECOVERY.md)
 - [Source, builds and verification](DEVELOPMENT.md)

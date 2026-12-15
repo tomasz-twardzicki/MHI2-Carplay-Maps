@@ -1,20 +1,18 @@
 # MU1367 / AID 791
 
-**Current stable: [v1.6.1](../releases/MU1367/v1.6.1/README.md)** for K4525/P4521
-MU1367 and the 12.3-inch AID 791. Includes wired and native wireless CarPlay,
-AID maps and native guidance, OEM ETA/arrival selection, RHD/LHD forwarding,
-wireless FPS/IDR/smoothing controls, and the existing wired features.
+**Current stable: [v1.5.5](../releases/MU1367/v1.5.5/README.md)** for K4525/P4521
+MU1367 and the 12.3-inch AID 791: AID maps and native guidance, CarPlay on the home
+screen, OEM ETA/arrival selection and Android Auto (not yet fully tested). Use the
+[install/update/restore guide](../releases/MU1367/v1.5.5/START_HERE.md); its source is in
+[integration](integration/).
 
-Use the [complete install/update/restore guide](../releases/MU1367/v1.6.1/START_HERE.md).
-The same SD supports v1.5.3/v1.5.4 and known wireless candidates through saved
-layers and full reboot stages. Complete OEM restore and the standard combined
-diagnostics export are included. Internal test2 component IDs are retained:
-stable promotes the same vehicle-confirmed runtime without rebuilding it.
-Android Auto retains its prior validation limits; wireless media text/artwork
-remains pending.
+**Native wireless CarPlay** is being actively worked on and the next wireless release will
+follow in the near future. The existing [v1.6.1](../releases/MU1367/v1.6.1/README.md)
+wireless package stays available ([guide](../releases/MU1367/v1.6.1/START_HERE.md)). It is a
+separate line without the home-screen tiles; v1.5.5 refuses to install over it.
 
-Maintained stable packaging/recovery code is in [wireless-native/stable](wireless-native/stable/).
-[integration](integration/) retains the exact v1.5.4 base and earlier migrations.
+Wireless packaging/recovery code is in [wireless-native/stable](wireless-native/stable/).
+It builds on the published v1.5.4 base.
 The native runtime and its prior validation are in [wireless-native/v161](wireless-native/v161/).
 Exact firmware JXE hashes are required; firmware size alone is insufficient.
 
