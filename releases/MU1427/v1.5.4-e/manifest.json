@@ -201,5 +201,51 @@
       "adaptation": null
     }
   },
-  "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2"
+  "support": {
+    "revision": 2,
+    "collector": "Collect diagnostics to SD",
+    "collector_output": "Log/cpmap-diag-PID-N/",
+    "root_screen": "carplay-maps-vc",
+    "recovery_screen": "CarPlay-Recovery",
+    "full_rollback": "OEM including preference archival",
+    "actions": [
+      "cards-off",
+      "cards-on",
+      "collect",
+      "full-rollback",
+      "install",
+      "prefs-animation0",
+      "prefs-animation1",
+      "prefs-animation2",
+      "prefs-fps25",
+      "prefs-fps30",
+      "prefs-fps40",
+      "prefs-info-all",
+      "prefs-info-music",
+      "prefs-info-nav",
+      "prefs-info-off",
+      "prefs-layout0",
+      "prefs-layout1",
+      "prefs-layout2",
+      "prefs-layout3",
+      "prefs-map",
+      "prefs-mirror",
+      "prefs-oem",
+      "prefs-show",
+      "recover",
+      "remove",
+      "status",
+      "stream-fps-down1",
+      "stream-fps-down5",
+      "stream-fps-up1",
+      "stream-fps-up5",
+      "stream-idr-down",
+      "stream-idr-up",
+      "stream-reset",
+      "stream-show"
+    ]
+  },
+  "repacked_from_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+  "runtime_payloads_unchanged": true,
+  "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec"
 }

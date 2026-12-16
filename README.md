@@ -1,4 +1,4 @@
-**MU1427 branch: [MU1427 / 791 v1.5.4-e pre-release](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1427-v1.5.4-e).** Wired CarPlay with a checked two-pass upgrade from the published MU1427 v1.2.0 bundle. [Installation and recovery](releases/MU1427/v1.5.4-e/START_HERE.md). Settings use Toolbox; no v1.5.5 home-screen tiles or Android Auto. Vehicle testing is pending.
+**MU1427 branch: [MU1427 / 791 v1.5.4-e pre-release](https://github.com/tomasz-twardzicki/MHI2-Carplay-Maps/releases/tag/MU1427-v1.5.4-e).** Wired CarPlay with a checked two-pass upgrade from the published MU1427 v1.2.0 bundle. [Installation and recovery](releases/MU1427/v1.5.4-e/START_HERE.md). Revision 2 adds the diagnostics collector and explicit snapshot restore/full OEM rollback entries. Update Toolbox from the rebuilt card. Settings use Toolbox; no v1.5.5 home-screen tiles or Android Auto. Vehicle testing is pending.
 
 <div align="center">
 

@@ -1,5 +1,9 @@
 # MU1427 v1.5.4-e pre-release limits
 
+- Package revision 2 adds the CarPlay diagnostic collector and explicit snapshot
+  restore/full OEM rollback entries. Update the Toolbox from this revised card;
+  existing unit menu scripts do not refresh just by replacing files on the SD.
+
 - First MU1427 package: no vehicle test. Check normal HMI startup, USB CarPlay, the
   cluster map and controls, OEM navigation priority, route stop/reconnect, lanes,
   arrival time, audio/artwork and Toolbox settings before relying on it.

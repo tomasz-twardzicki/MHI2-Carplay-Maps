@@ -46,7 +46,7 @@ restore(){
  check "$ROOT/backup-index" "$BACKUP_INDEX" || return 1
  for K in boot $KEYS; do
   T=$(target "$K") || return 1
-  parents "$T" && { regular "$T" || absent "$T"; } && absent "$T.mu1427-new" || return 1
+  parents "$T" && { regular "$T" || absent "$T"; } && { regular "$T.mu1427-new" || absent "$T.mu1427-new"; } || return 1
   H=$(awk -v k="$K" '$1==k {print $2}' "$ROOT/backup-index")
   case "$K" in
    boot|driver|config|dio) [ "$H" = "$(factory "$K")" ] && check "$ROOT/backup/$K" "$H" || return 1;;
@@ -58,18 +58,21 @@ restore(){
  # Disable loading first. Backups and saved controller are retained.
  for K in boot $KEYS; do
   T=$(target "$K") || return 1
+  rm -f "$T.mu1427-new" || return 1
   if regular "$ROOT/backup/$K.absent"; then rm -f "$T" || return 1
   else cp -p "$ROOT/backup/$K" "$T.mu1427-new" && mv "$T.mu1427-new" "$T" || return 1; fi
  done
- # This directory did not exist before installation (checked before writes).
- T=$APP/carplaymaps/stock_first/dio_manager.real
- if regular "$T"; then check "$T" "$(factory dio)" && rm -f "$T" || return 1; fi
- for T in "$APP/carplaymaps/stock_first"/* "$APP/carplaymaps/stock_first"/.[!.]* "$APP/carplaymaps/stock_first"/..?*; do absent "$T" || return 1; done
- [ ! -L "$APP/carplaymaps/stock_first" ] && rm -rf "$APP/carplaymaps/stock_first" || return 1
- for T in "$APP/carplaymaps"/* "$APP/carplaymaps"/.[!.]* "$APP/carplaymaps"/..?*; do
-  absent "$T" || return 1
- done
- rm -rf "$APP/carplaymaps" || return 1
+ # Remove the active runtime path without deleting any residual files. Both
+ # directories are on /mnt/app, so this archival rename stays on one filesystem.
+ if [ -d "$APP/carplaymaps" ];then
+  N=0
+  while [ "$N" -lt 1000 ];do
+   KEEP=$ROOT/runtime-snapshot-$N
+   if absent "$KEEP";then break;fi
+   N=$((N+1))
+  done
+  [ "$N" -lt 1000 ] && mv "$APP/carplaymaps" "$KEEP" || return 1
+ else absent "$APP/carplaymaps" || return 1;fi
  state removed || return 1
  echo MU1427_V154_RESTORED_FULL_REBOOT_REQUIRED
 }
@@ -153,6 +156,12 @@ if regular "$ROOT/STATE"; then
  [ "$(cat "$ROOT/VERSION")" = "$BUILD" ] || fail OTHER_BUILD_PRESENT
  for K in $KEYS; do check "$(target "$K")" "$(current "$K")" || fail INSTALLED_FILE_CHANGED; done
  check "$(target boot)" "$(cat "$ROOT/installed-boot.sha256")" || fail BOOT_CHANGED
+ # Repackaged support tools may change while all runtime bytes remain equal.
+ # Refresh the saved recovery controller during the ordinary repeat install.
+ regular "$ROOT/control.sh" && absent "$ROOT/control.sh.refresh" || fail SAVED_CONTROLLER_PATH
+ if [ "$0" != "$ROOT/control.sh" ];then
+  cp "$P/control.sh" "$ROOT/control.sh.refresh" && mv "$ROOT/control.sh.refresh" "$ROOT/control.sh" || fail REFRESH_RECOVERY_CONTROLLER
+ fi
  echo MU1427_V154_ALREADY_INSTALLED
  exit 0
 fi

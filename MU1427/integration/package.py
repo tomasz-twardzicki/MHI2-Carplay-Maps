@@ -14,6 +14,7 @@ import zipfile
 import importlib.util
 from build import BASE_SHA, JXE_SHA, REVISION, sha
 from release import VERSION, ARCHIVE
+from menus import add_support
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -199,12 +200,13 @@ exit 1
         menu += '\nscript\n    value sys 1 0x0100 "/eso/hmi/engdefs/scripts/mqb/' + name + '"\n    label "' + label + '"\n'
     for n in ('carplay-maps-vc', 'carplay-maps-vc-tuning', 'carplay-maps-vc-diagnostics', 'carplay-maps-vc-recovery'):
         (sd / ('Toolbox/GEM/' + n + '.esd')).write_text(menu.replace('screen carplay-maps-vc ', 'screen ' + n + ' ', 1))
+    support = add_support(sd, table)
     for name in ('START_HERE.md', 'KNOWN-ISSUES.md', 'NOTICE.md'):
         shutil.copy2(HERE / name, sd / name)
     shutil.copy2(HERE / 'START_HERE.md', sd / 'README.md')
     manifest = {**bm, 'version': VERSION, 'prerelease': True, 'experimental': True, 'base_feature_version': '1.5.4',
                 'upgrade_from': {'release': legacy['release_tag'], 'archive_sha256': legacy['archive_sha256'], 'passes': 2, 'reboot_between_passes': True},
-                'archive': ARCHIVE, 'entries': entries, 'ident_sha256': sha(ident),
+                'archive': ARCHIVE, 'entries': entries, 'ident_sha256': sha(ident), 'support': support,
                 'source_directory': 'MU1427/integration', 'android_auto': False,
                 'turn_card_default': False, 'defaults': {'fps': 40, 'idr': 5},
                 'installation': 'exact OEM transaction; automatic two-pass migration from published MU1427 v1.2.0',

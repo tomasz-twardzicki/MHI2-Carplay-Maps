@@ -74,11 +74,21 @@ settings. Until the unit clock becomes valid, the adapter shows remaining travel
 
 ## Restore or recover
 
-Use **Restore saved OEM files (full reboot)** in the same Toolbox menu, then fully reboot.
-It validates every saved OEM file before restoring any and retains the snapshot.
-After an interrupted installation use **Recover interrupted installation** instead.
-Both restore the pre-install HMI launch script, DIO manager, driver and configuration
-and remove the new runtime and HMI JARs.
+The root **carplay-maps-vc** menu and its **CarPlay-Recovery** submenu contain all
+three actions. Prepare the separate rescue card before using a new HMI package.
+
+- **Restore saved OEM snapshot (full reboot):** restores the installation's OEM
+  snapshot and removes the suite. Projection settings and all backups are retained.
+- **FULL ROLLBACK to OEM (full reboot):** returns the unit entirely to OEM, including
+  a published v1.2.0 installation or an interrupted upgrade. Projection settings are
+  moved aside to `cpmap-ui-rollback-N` on the same persistent filesystem. All snapshots
+  and retained runtime files stay on the unit; nothing is erased to reset the settings.
+- **Recover interrupted installation (full reboot):** resumes verified recovery
+  after a partial write or power loss, including known leftover staging files.
+
+Fully reboot after any of these actions. Snapshot recovery validates every saved OEM
+file before restoring any. It restores the HMI launch script, DIO manager, driver
+and configuration, removes the project HMI JARs, and archives residual runtime files.
 
 Without the SD card, from an MMX shell:
 
@@ -87,7 +97,22 @@ Without the SD card, from an MMX shell:
 ```
 
 If the HMI is blank, use the separate rescue card following its `START_HERE.md`.
-Never erase `/mnt/app/carplay-mu1427-v154`: it contains the only verified OEM snapshot.
+Never erase `/mnt/app/carplay-mu1427-v154`: it contains the verified OEM snapshot.
+
+## Collect CarPlay logs
+
+**Green menu → MQBCoding → Customization → carplay-maps-vc → Collect diagnostics to SD**.
+The same action is also under **CarPlay-Diagnostics**.
+
+Keep the package SD inserted. The collector reports its output folder under
+`Log/cpmap-diag-PID-N/`. It reads unit logs, guidance/audio status, settings and recovery
+markers, and writes only to SD. Raw video/mailbox data, pictures, pairing keys and
+OEM backups are excluded. Missing logs and optional diagnostic tools are tolerated.
+Collect logs before rebooting if reporting a runtime problem.
+
+This is package revision **2** of v1.5.4-e. Update the Toolbox from this revised card
+to refresh the menu scripts. Repeating Install / upgrade on an already installed
+v1.5.4-e refreshes its saved recovery controller; the runtime binaries are unchanged.
 
 ## Verification limits
 

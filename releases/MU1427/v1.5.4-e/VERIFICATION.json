@@ -1,9 +1,9 @@
 {
   "passed": true,
-  "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+  "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
   "host": {
     "passed": true,
-    "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+    "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
     "abi": {
       "base": {
         "installed_classes": 74,
@@ -223,7 +223,7 @@
     },
     "rescue": {
       "passed": true,
-      "archive_sha256": "0fcfe30605e10c02a00b7ab51687e4d36abf67e16423aa0ec2dbbdb188812a93",
+      "archive_sha256": "ae4e6136fb3d9abbf2d016dbc37b2ad845b50c2059db129dd38e03706137accb",
       "host_snapshot_recovery": true,
       "swdl_hashes_checked": true,
       "autorun_on_vehicle_tested": false
@@ -446,7 +446,7 @@
   "upgrade": {
     "passed": true,
     "legacy_archive_sha256": "7cdebcf2ab7a37bbcb63d9fc4da58b645a9fac3aa9eee780e561ccdee45c9767",
-    "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+    "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
     "cases": {
       "default-rg0-nai0": {
         "passed": true,
@@ -599,11 +599,112 @@
       }
     },
     "rescue": {
-      "archive_sha256": "0fcfe30605e10c02a00b7ab51687e4d36abf67e16423aa0ec2dbbdb188812a93",
+      "archive_sha256": "ae4e6136fb3d9abbf2d016dbc37b2ad845b50c2059db129dd38e03706137accb",
       "interrupted_upgrade_recovered": true
     },
     "scope": "host fixtures installed with the exact published v1.2.0 scripts and payloads; hash helper substituted; reboot modeled by fresh RAM",
     "vehicle_tested": false
+  },
+  "support": {
+    "passed": true,
+    "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
+    "base_archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+    "runtime_files_unchanged": [
+      "rgi-observer",
+      "VCMenu.jar",
+      "cpvc-mirror-canvas",
+      "verify",
+      "artwork-fetch",
+      "core-turn-cards.so",
+      "VCMenu-turn-cards.jar",
+      "libcpvc-mirror-tap.so",
+      "CarPlayClusterControls.jar",
+      "CarPlayMU1427NavIgnore.jar",
+      "libcarplay-security-bridge.so",
+      "CarPlayMU1427Audio.jar",
+      "altscreen-most-bridge",
+      "carplay-cluster-supervisor",
+      "CarPlayMU1427Guidance.jar",
+      "libcpvc-dmdt-query.so",
+      "core.so",
+      "ipod-drvr-iap2.so"
+    ],
+    "menu_entries": 34,
+    "cases": {
+      "collect-read-only": {
+        "passed": true
+      },
+      "collect-missing-logs": {
+        "passed": true
+      },
+      "collect-without-optional-tools": {
+        "passed": true
+      },
+      "collect-refuses-symlink-output": {
+        "passed": true
+      },
+      "setup-install": {
+        "passed": true
+      },
+      "recover-partial-staging": {
+        "passed": true
+      },
+      "rollback-damaged-backup-refusal": {
+        "passed": true
+      },
+      "restore-symlink-stage-refusal": {
+        "passed": true
+      },
+      "restore-keeps-settings": {
+        "passed": true
+      },
+      "setup-cards": {
+        "passed": true
+      },
+      "rollback-installed-cards": {
+        "passed": true
+      },
+      "rollback-repeat": {
+        "passed": true
+      },
+      "refresh-published-recovery-controller": {
+        "passed": true
+      },
+      "rollback-original-published-install": {
+        "passed": true
+      },
+      "setup-legacy-video": {
+        "passed": true
+      },
+      "rollback-legacy-False": {
+        "passed": true
+      },
+      "setup-legacy-guidance": {
+        "passed": true
+      },
+      "rollback-legacy-True": {
+        "passed": true
+      },
+      "setup-interrupted-video": {
+        "passed": true
+      },
+      "setup-interrupted-guidance": {
+        "passed": true
+      },
+      "interrupt-legacy-migration": {
+        "passed": true
+      },
+      "rollback-interrupted-legacy-migration": {
+        "passed": true
+      },
+      "rollback-clean-oem": {
+        "passed": true
+      },
+      "rollback-settings-symlink-refusal": {
+        "passed": true
+      }
+    },
+    "scope": "host fixtures; actual generated menu wrappers; ARM hash helper substituted; no car/QNX execution"
   },
   "qnx_factory_j9_tested": false,
   "qnx_factory_shell_tested": false,

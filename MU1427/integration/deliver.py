@@ -17,16 +17,18 @@ HERE = Path(__file__).resolve().parent
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for n in ('package', 'build', 'host-results', 'native-results', 'upgrade-results', 'rescue', 'output'):
+    for n in ('package', 'build', 'host-results', 'native-results', 'upgrade-results', 'support-results', 'rescue', 'output'):
         p.add_argument('--' + n, type=Path, required=True)
     a = p.parse_args()
     host = json.loads(a.host_results.read_text())
     native = json.loads(a.native_results.read_text())
     upgrade = json.loads(a.upgrade_results.read_text())
+    support = json.loads(a.support_results.read_text())
     package = a.package / ARCHIVE
     assert host['passed'] and native['passed']
     assert host['archive_sha256'] == sha(package.read_bytes())
     assert upgrade['passed'] and upgrade['archive_sha256'] == sha(package.read_bytes())
+    assert support['passed'] and support['archive_sha256'] == sha(package.read_bytes())
     assert upgrade['rescue']['interrupted_upgrade_recovered'] and upgrade['rescue']['archive_sha256'] == sha(a.rescue.read_bytes())
     assert host['rescue']['passed'] and host['rescue']['archive_sha256'] == sha(a.rescue.read_bytes())
     payload = a.package / 'sd-card/Custom/carplay_mu1427_v154'
@@ -56,6 +58,19 @@ The two map cores use MU1427's AES offset. Native guidance, lanes, arrival time,
 audio/artwork, controls, mirroring, animation and stream settings are included.
 The port also adapts lane-reply headers and the mirror renderer's library names.
 
+**Revision 2 restores the missing log collector and explicit recovery entries:**
+
+- **Collect diagnostics to SD**, directly in `carplay-maps-vc` and in `CarPlay-Diagnostics`.
+  Output is `Log/cpmap-diag-PID-N/`; the unit files are read-only.
+- **Restore saved OEM snapshot**, with backups and projection settings retained.
+- **FULL ROLLBACK to OEM**, covering the current suite, v1.2.0 and interrupted upgrades,
+  with projection settings moved to a separate archive on their persistent filesystem.
+- **Recover interrupted installation**, including partial staging files left by power loss.
+
+All 18 native/JAR runtime files are unchanged from the original v1.5.4-e. Update the
+Toolbox from the rebuilt card to install its menu scripts. Repeating Install / upgrade
+refreshes the saved recovery controller on an already installed v1.5.4-e.
+
 Passed: host behavior, fresh/repeat/restore/failure installation, Toolbox settings/readback,
 both JAR linkage variants, native ELF/API/command checks, host rescue and exact-v1.2.0
 upgrade checks for every published map layout, with/without native guidance and NAI.
@@ -68,7 +83,7 @@ package until vehicle validation, rather than a vehicle-validated stable release
 [Checksums](SHA256SUMS.txt) · [Limits](KNOWN-ISSUES.md) · [Sources/credits](NOTICE.md).
 ''')
     verification = {'passed': True, 'archive_sha256': sha(package.read_bytes()),
-        'host': host, 'native': native, 'upgrade': upgrade, 'qnx_factory_j9_tested': False,
+        'host': host, 'native': native, 'upgrade': upgrade, 'support': support, 'qnx_factory_j9_tested': False,
         'qnx_factory_shell_tested': False, 'vehicle_tested': False,
         'native_check_note': 'Factory export inventory uses hardware 50; exact HMI, driver, AirPlay, config, DIO and boot fingerprints match hardware 70.',
         'source_revision': REVISION}

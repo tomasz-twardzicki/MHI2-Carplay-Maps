@@ -15,6 +15,19 @@ The two map cores use MU1427's AES offset. Native guidance, lanes, arrival time,
 audio/artwork, controls, mirroring, animation and stream settings are included.
 The port also adapts lane-reply headers and the mirror renderer's library names.
 
+**Revision 2 restores the missing log collector and explicit recovery entries:**
+
+- **Collect diagnostics to SD**, directly in `carplay-maps-vc` and in `CarPlay-Diagnostics`.
+  Output is `Log/cpmap-diag-PID-N/`; the unit files are read-only.
+- **Restore saved OEM snapshot**, with backups and projection settings retained.
+- **FULL ROLLBACK to OEM**, covering the current suite, v1.2.0 and interrupted upgrades,
+  with projection settings moved to a separate archive on their persistent filesystem.
+- **Recover interrupted installation**, including partial staging files left by power loss.
+
+All 18 native/JAR runtime files are unchanged from the original v1.5.4-e. Update the
+Toolbox from the rebuilt card to install its menu scripts. Repeating Install / upgrade
+refreshes the saved recovery controller on an already installed v1.5.4-e.
+
 Passed: host behavior, fresh/repeat/restore/failure installation, Toolbox settings/readback,
 both JAR linkage variants, native ELF/API/command checks, host rescue and exact-v1.2.0
 upgrade checks for every published map layout, with/without native guidance and NAI.

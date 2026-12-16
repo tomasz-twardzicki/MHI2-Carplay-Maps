@@ -32,3 +32,24 @@ Private firmware, converted classes, old release download and host fixtures stay
 outside Git, in `/private/tmp/mu1427-v154*` or `MHI2-unit-captures`. Do not add them.
 Do not include the unrelated uncommitted MU1367 day/night work from the stable tree.
 Use the explicit commit identity and LFS overrides documented in `MU1367/AGENTS.md`.
+
+## Revision 2 — support menus and OEM rollback
+
+The existing v1.5.4-e pre-release and tag are replaced with revision 2 at the user's
+request. Package SHA-256:
+`8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec`.
+The 18 native/JAR runtime files are byte-identical to the first published v1.5.4-e;
+`repack.py` verifies that published ZIP before rebuilding its support layer.
+
+Update Toolbox from the new card. Diagnostics are at Green menu → MQBCoding →
+Customization → carplay-maps-vc → Collect diagnostics to SD, with output under
+`Log/cpmap-diag-PID-N/`. `CarPlay-Recovery` exposes Restore saved OEM snapshot,
+FULL ROLLBACK to OEM, and Recover interrupted installation. Restore keeps projection
+settings; full rollback archives them on their persistent filesystem. Both preserve
+OEM backups; rollback also covers v1.2.0 and interrupted migrations. Repeat Install /
+upgrade refreshes the saved recovery controller of an original v1.5.4-e install.
+
+Revision 2 passed 24 support cases through the generated menu wrappers, 17 host
+behavior suites, 22 installer cases, 18 settings/readback cases, both JAR linkage
+variants and all 26 exact-v1.2.0 upgrade cases. Native ELF/API evidence is reused
+only after confirming all native payload hashes. No new QNX or car test is claimed.

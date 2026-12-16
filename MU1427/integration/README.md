@@ -4,6 +4,16 @@ First-car-test package for exact K3342 MU1427. [Installation and recovery](START
 The immutable MU1367 v1.5.4 source and ZIP are the inputs; concurrent MU1367 day/night
 and v1.5.5 home-screen work is excluded. No publication or vehicle validation is implied.
 
+Package revision 2 adds **Collect diagnostics to SD**, explicit **Restore saved OEM
+snapshot**, **FULL ROLLBACK to OEM**, and interrupted-install recovery entries. The
+repack starts from the published v1.5.4-e ZIP pinned to `30afe591…`; all 18 native/JAR
+runtime files remain byte-identical. Full rollback also handles the old v1.2.0 stack
+and archives active projection preferences on their original persistent filesystem.
+
+```sh
+python3 MU1427/integration/repack.py --base "$PUBLISHED_V154E_ZIP" --output "$PACKAGE"
+```
+
 Firmware adaptations:
 
 - AirPlay AES session key at `0x1c0`, in both map-only and turn-card cores.
@@ -45,6 +55,9 @@ python3 MU1427/integration/check-native.py --firmware "$FW1427" \
 python3 MU1427/integration/test-upgrade.py --legacy "$MU1427_V120_ZIP" \
   --package "$PACKAGE/CarPlay_Maps_VC_MU1427_791_v1.5.4-e.zip" \
   --inputs "$INPUTS" --verifier "$HOST_SHA_VERIFIER" --output "$UPGRADE_RESULTS"
+python3 MU1427/integration/test-support.py --package "$PACKAGE/CarPlay_Maps_VC_MU1427_791_v1.5.4-e.zip" \
+  --base "$PUBLISHED_V154E_ZIP" --legacy "$MU1427_V120_ZIP" --inputs "$INPUTS" \
+  --verifier "$HOST_SHA_VERIFIER" --output "$SUPPORT_RESULTS"
 ```
 
 `INPUTS` holds `lsd.jxe`, `driver`, `libairplay`, `boot`, `dio`, `gal`, `iap2.cfg`;

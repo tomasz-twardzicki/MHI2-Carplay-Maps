@@ -3,6 +3,8 @@
 New pre-release: [MU1427 / 791 v1.5.4-e](../releases/MU1427/v1.5.4-e/README.md).
 It uses wired v1.5.4, excludes v1.5.5 home-screen tiles and Android Auto, and exposes
 settings through Toolbox, with a two-pass upgrade from the published v1.2.0 bundle.
+Revision 2 includes Collect diagnostics to SD, Restore saved OEM snapshot, full OEM
+rollback and interrupted-install recovery in Toolbox. Update Toolbox from its card.
 Follow its installation guide; the older profiles below
 describe the earlier vehicle-tested baseline.
 
