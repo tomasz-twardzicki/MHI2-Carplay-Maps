@@ -122,3 +122,33 @@ and a car test are separate checks. No car validation is claimed for this packag
 
 Baseline CarPlay Maps VC: omonob (QCDWJ). MU1427 port: tomasz-twardzicki.
 Protocol and maneuver work retains LuKa's GPL-3.0-or-later attribution.
+
+
+## Revision 3: wireless-adapter cluster compatibility
+
+This replaces the assets under the existing MU1427-v1.5.4-e tag. Update the Toolbox
+from this card, then select Install / upgrade and fully reboot. An existing,
+unchanged revision-1/2 installation updates its two map-core variants in one pass;
+the OEM snapshot, saved settings and phone-turn-card choice are retained. The
+published v1.2.0 installation still uses the two-pass/full-reboot upgrade above.
+
+Green menu → MQBCoding → Customization → carplay-maps-vc → **CarPlay-Tuning**:
+
+- **Adapter cluster compatibility: on (reconnect)** enables the extra display
+  response. Disconnect and reconnect CarPlay after selecting it.
+- **Adapter cluster compatibility: off (default; reconnect)** restores the baseline
+  response. The default on a fresh install is off. Ordinary wired cluster-map
+  advertising remains available when this option is off.
+
+The setting is persistent and independent of the phone turn card, map layout,
+frame rate and native wireless features. It offers the cluster display even when
+an adapter does not announce altScreen. The peer must then request stream 111
+and forward valid cluster video; stream 110 continues to serve the main screen.
+This does not make an Android AI box or other incompatible adapter relay a second
+stream. If the main screen changes proportions or the session drops, disable the
+option and reconnect. No adapter or vehicle compatibility is claimed from the
+local tests. Collect diagnostics to SD for comparison when testing an adapter.
+
+Restore saved OEM snapshot keeps preferences. FULL ROLLBACK to OEM archives the
+preferences, including this option. Default-off status can be read with the
+existing saved-settings/status action in CarPlay-Tuning.

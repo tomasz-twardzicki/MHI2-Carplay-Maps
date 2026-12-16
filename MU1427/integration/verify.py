@@ -122,7 +122,7 @@ def main():
     actions = ['prefs-map', 'prefs-mirror', 'prefs-oem', 'prefs-info-all', 'prefs-info-nav',
                'prefs-info-music', 'prefs-info-off', 'prefs-fps25', 'prefs-fps30', 'prefs-fps40',
                'prefs-layout0', 'prefs-layout1', 'prefs-layout2', 'prefs-layout3',
-               'prefs-animation0', 'prefs-animation1', 'prefs-animation2', 'prefs-show']
+               'prefs-animation0', 'prefs-animation1', 'prefs-animation2', 'prefs-adapter-on', 'prefs-adapter-off', 'prefs-show']
     for action in actions:
         text = command(['/bin/ksh', payload / 'preferences.sh', action, payload],
                        out / (action + '.log'), env={**os.environ, 'CPMAP_TEST_ROOT': str(root)})

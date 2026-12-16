@@ -17,13 +17,16 @@ HERE = Path(__file__).resolve().parent
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for n in ('package', 'build', 'host-results', 'native-results', 'upgrade-results', 'support-results', 'rescue', 'output'):
+    for n in ('package', 'build', 'host-results', 'native-results', 'upgrade-results', 'support-results', 'adapter-results', 'adapter-qnx-results', 'rescue', 'output'):
         p.add_argument('--' + n, type=Path, required=True)
     a = p.parse_args()
     host = json.loads(a.host_results.read_text())
     native = json.loads(a.native_results.read_text())
     upgrade = json.loads(a.upgrade_results.read_text())
     support = json.loads(a.support_results.read_text())
+    adapter = json.loads(a.adapter_results.read_text())
+    adapter_qnx = json.loads(a.adapter_qnx_results.read_text())
+    assert adapter['passed'] and adapter_qnx['passed'] and adapter_qnx['qnx_execution']
     package = a.package / ARCHIVE
     assert host['passed'] and native['passed']
     assert host['archive_sha256'] == sha(package.read_bytes())
@@ -34,6 +37,8 @@ def main():
     payload = a.package / 'sd-card/Custom/carplay_mu1427_v154'
     for n, m in native['payloads'].items():
         assert sha((payload / n).read_bytes()) == m['sha256'], n
+    for mode,name in (('base','core.so'),('tuning','core-turn-cards.so')):
+        assert adapter['results'][mode]['core_sha256'] == adapter_qnx['core_sha256'][mode] == sha((payload/name).read_bytes())
     out = a.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     shutil.copy2(package, out / ARCHIVE)
@@ -67,23 +72,34 @@ The port also adapts lane-reply headers and the mirror renderer's library names.
   with projection settings moved to a separate archive on their persistent filesystem.
 - **Recover interrupted installation**, including partial staging files left by power loss.
 
-All 18 native/JAR runtime files are unchanged from the original v1.5.4-e. Update the
-Toolbox from the rebuilt card to install its menu scripts. Repeating Install / upgrade
-refreshes the saved recovery controller on an already installed v1.5.4-e.
+**Revision 3 adds Adapter cluster compatibility in CarPlay-Tuning, off by default.**
+Enable it, then reconnect CarPlay to offer the cluster in the separate display
+property response. Main-screen stream 110 remains separate from cluster stream 111;
+the adapter still needs to carry the secondary stream. It does not add wireless
+hardware or repair adapters that cannot relay cluster video. Disabling restores
+the baseline property response and preserves ordinary wired cluster advertising.
+
+Only the two map cores change; the other 16 native/JAR runtime files are unchanged.
+Update Toolbox from the new card. Existing v1.5.4-e installations update the known
+core in one Install / upgrade pass, preserving the original snapshot, settings and
+turn-card choice; fully reboot afterwards. The option remains off unless selected.
+The original v1.2.0 two-pass migration and the revision-2 recovery menus remain.
 
 Passed: host behavior, fresh/repeat/restore/failure installation, Toolbox settings/readback,
 both JAR linkage variants, native ELF/API/command checks, host rescue and exact-v1.2.0
 upgrade checks for every published map layout, with/without native guidance and NAI.
 Same-boot retries are blocked; interrupted upgrades resume from verified snapshots.
 [VERIFICATION.json](VERIFICATION.json) pins the exact cases and results to this ZIP.
-**Not run:** MU1427 factory J9 or shell in QNX emulation, or a car test. The rescue
+The new response passed host sanitizers and QNX ARM response/loader checks with
+MU1427 firmware libc/socket and simulated CF/stock callbacks.
+**Not run:** MU1427 factory J9 or shell in QNX emulation, or a car/adapter test. The rescue
 autorun transport has not been exercised on an MU1427 unit. Treat this as a test
 package until vehicle validation, rather than a vehicle-validated stable release.
 
 [Checksums](SHA256SUMS.txt) · [Limits](KNOWN-ISSUES.md) · [Sources/credits](NOTICE.md).
 ''')
     verification = {'passed': True, 'archive_sha256': sha(package.read_bytes()),
-        'host': host, 'native': native, 'upgrade': upgrade, 'support': support, 'qnx_factory_j9_tested': False,
+        'host': host, 'native': native, 'upgrade': upgrade, 'support': support, 'adapter_host': adapter, 'adapter_qnx': adapter_qnx, 'qnx_factory_j9_tested': False,
         'qnx_factory_shell_tested': False, 'vehicle_tested': False,
         'native_check_note': 'Factory export inventory uses hardware 50; exact HMI, driver, AirPlay, config, DIO and boot fingerprints match hardware 70.',
         'source_revision': REVISION}
@@ -91,7 +107,7 @@ package until vehicle validation, rather than a vehicle-validated stable release
     with tempfile.TemporaryDirectory(prefix='mu1427-source-') as tmp:
         source = Path(tmp)
         for f in HERE.iterdir():
-            if f.is_file() and f.suffix in ('.py', '.java', '.sh', '.json', '.md'):
+            if f.is_file() and f.suffix in ('.py', '.java', '.sh', '.json', '.md', '.c', '.h'):
                 dest = source / 'MU1427/integration' / f.name
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, dest)
@@ -120,7 +136,8 @@ Shared MU1427 and MU1367/port patch dependencies are from the pinned base revisi
 
 To rebuild with the recipe, use this repository at the base revision named in
 build.py and overlay MU1427/integration. Supply the pinned published base ZIP,
-private matching firmware/JXE/converted classes and the documented toolchain.
+private matching firmware/JXE/converted classes, a pinned MU1427 revision-2 or
+revision-3 ZIP required by --published-runtime, and the documented toolchain.
 Unchanged native helpers and the original Toolbox are reused from the pinned ZIP.
 Their upstream source/license provenance remains as documented in that release.
 

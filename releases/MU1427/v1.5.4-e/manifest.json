@@ -13,15 +13,42 @@
     "CarPlayMU1427Audio.jar": "4d0618d1645f8349917e2983f9308016ef1dee8a8c5a49bc6d673f33f46fb29a",
     "CarPlayMU1427Guidance.jar": "c73f6e1538cf023cc7c47adc7d67934d9da623c33a2f1802cb223889b28b4da8",
     "tuning/VCMenu.jar": "b9477bda58a352c1caf2c2c6e01f71fe0930bdad0aeff7a908e32a7c37879416",
-    "tuning/core.so": "dff4a74ef20eb00a51e8830efff8680bbe3b2984edd171c5c09579eb99707420",
+    "tuning/core.so": "db4390b6a82b9bb130b254a1c8c77440e2c877477d938a3e6935cf216e4c64f4",
     "base/VCMenu.jar": "c69da19727018160452f1eea010dfc8d537a412638d835fae6e6deb6cae9ac2b",
-    "base/core.so": "9e8e8984697aa9646b4d21564bb826ec454e961f597dcc68421d6809dbb1982e",
+    "base/core.so": "8d7cec566ef2c05e0b80bf090258f12d3e15cc5dfef5a3f76895ec55a7f8868c",
     "base/src/vc-menu/baseline/VW-Controls-v1.2.2.jar": "c8ceaad026c2efa20ec190260cb0ba7c982ccf7f1b3754c31c1930fa461ac032",
     "base/src/vc-menu/baseline/Skoda-Controls-v1.2.2.jar": "8bd1c88f6e00df44a8aca8302ac1e0f2a49ef0679788b07fbbccfa1f014970ac",
     "tuning/src/vc-menu/baseline/VW-Controls-v1.2.2.jar": "c8ceaad026c2efa20ec190260cb0ba7c982ccf7f1b3754c31c1930fa461ac032",
     "tuning/src/vc-menu/baseline/Skoda-Controls-v1.2.2.jar": "8bd1c88f6e00df44a8aca8302ac1e0f2a49ef0679788b07fbbccfa1f014970ac"
   },
   "vehicle_tested": false,
+  "unchanged_jars": {
+    "CarPlayMU1427Guidance.jar": {
+      "sha256": "c73f6e1538cf023cc7c47adc7d67934d9da623c33a2f1802cb223889b28b4da8",
+      "every_uncompressed_entry_matched": true
+    },
+    "CarPlayMU1427Audio.jar": {
+      "sha256": "4d0618d1645f8349917e2983f9308016ef1dee8a8c5a49bc6d673f33f46fb29a",
+      "every_uncompressed_entry_matched": true
+    },
+    "CarPlayMU1427NavIgnore.jar": {
+      "sha256": "2f7a7fa168b9139430fdb3e61edc4139b83780f27470dde018d7a94134e34a06",
+      "every_uncompressed_entry_matched": true
+    },
+    "CarPlayClusterControls.jar": {
+      "sha256": "4ce3ff15db751a17a05bf31d4d4e024e29e7ab1c3b574d8675077ccc35e1c775",
+      "every_uncompressed_entry_matched": true
+    },
+    "base/VCMenu.jar": {
+      "sha256": "c69da19727018160452f1eea010dfc8d537a412638d835fae6e6deb6cae9ac2b",
+      "every_uncompressed_entry_matched": true
+    },
+    "tuning/VCMenu.jar": {
+      "sha256": "b9477bda58a352c1caf2c2c6e01f71fe0930bdad0aeff7a908e32a7c37879416",
+      "every_uncompressed_entry_matched": true
+    }
+  },
+  "published_runtime_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
   "prerelease": true,
   "experimental": true,
   "base_feature_version": "1.5.4",
@@ -67,7 +94,7 @@
       "payload": "core.so",
       "destination": "carplaymaps/core.so",
       "mode": "644",
-      "sha256": "9e8e8984697aa9646b4d21564bb826ec454e961f597dcc68421d6809dbb1982e"
+      "sha256": "8d7cec566ef2c05e0b80bf090258f12d3e15cc5dfef5a3f76895ec55a7f8868c"
     },
     "driver": {
       "payload": "ipod-drvr-iap2.so",
@@ -143,12 +170,59 @@
     }
   },
   "ident_sha256": "749dfc54b4d0d994e6f91bd3d77344a209efbc57d1adf1490743455a8208f291",
+  "support": {
+    "revision": 3,
+    "collector": "Collect diagnostics to SD",
+    "collector_output": "Log/cpmap-diag-PID-N/",
+    "root_screen": "carplay-maps-vc",
+    "recovery_screen": "CarPlay-Recovery",
+    "full_rollback": "OEM including preference archival",
+    "actions": [
+      "cards-off",
+      "cards-on",
+      "collect",
+      "full-rollback",
+      "install",
+      "prefs-adapter-off",
+      "prefs-adapter-on",
+      "prefs-animation0",
+      "prefs-animation1",
+      "prefs-animation2",
+      "prefs-fps25",
+      "prefs-fps30",
+      "prefs-fps40",
+      "prefs-info-all",
+      "prefs-info-music",
+      "prefs-info-nav",
+      "prefs-info-off",
+      "prefs-layout0",
+      "prefs-layout1",
+      "prefs-layout2",
+      "prefs-layout3",
+      "prefs-map",
+      "prefs-mirror",
+      "prefs-oem",
+      "prefs-show",
+      "recover",
+      "remove",
+      "status",
+      "stream-fps-down1",
+      "stream-fps-down5",
+      "stream-fps-up1",
+      "stream-fps-up5",
+      "stream-idr-down",
+      "stream-idr-up",
+      "stream-reset",
+      "stream-show"
+    ]
+  },
   "source_directory": "MU1427/integration",
   "android_auto": false,
   "turn_card_default": false,
   "defaults": {
     "fps": 40,
-    "idr": 5
+    "idr": 5,
+    "adapter_cluster_compatibility": false
   },
   "installation": "exact OEM transaction; automatic two-pass migration from published MU1427 v1.2.0",
   "reused_native_payloads": {
@@ -201,51 +275,5 @@
       "adaptation": null
     }
   },
-  "support": {
-    "revision": 2,
-    "collector": "Collect diagnostics to SD",
-    "collector_output": "Log/cpmap-diag-PID-N/",
-    "root_screen": "carplay-maps-vc",
-    "recovery_screen": "CarPlay-Recovery",
-    "full_rollback": "OEM including preference archival",
-    "actions": [
-      "cards-off",
-      "cards-on",
-      "collect",
-      "full-rollback",
-      "install",
-      "prefs-animation0",
-      "prefs-animation1",
-      "prefs-animation2",
-      "prefs-fps25",
-      "prefs-fps30",
-      "prefs-fps40",
-      "prefs-info-all",
-      "prefs-info-music",
-      "prefs-info-nav",
-      "prefs-info-off",
-      "prefs-layout0",
-      "prefs-layout1",
-      "prefs-layout2",
-      "prefs-layout3",
-      "prefs-map",
-      "prefs-mirror",
-      "prefs-oem",
-      "prefs-show",
-      "recover",
-      "remove",
-      "status",
-      "stream-fps-down1",
-      "stream-fps-down5",
-      "stream-fps-up1",
-      "stream-fps-up5",
-      "stream-idr-down",
-      "stream-idr-up",
-      "stream-reset",
-      "stream-show"
-    ]
-  },
-  "repacked_from_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
-  "runtime_payloads_unchanged": true,
-  "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec"
+  "archive_sha256": "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024"
 }

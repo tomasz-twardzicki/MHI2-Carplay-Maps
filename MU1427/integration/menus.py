@@ -5,7 +5,7 @@ from build import sha
 from release import VERSION
 
 HERE = Path(__file__).resolve().parent
-REVISION = 2
+REVISION = 3
 
 
 def add_support(sd, table):
@@ -37,7 +37,7 @@ def add_support(sd, table):
     actions = {}
     for file, (screen, parent, entries) in pages.items():
         text = 'screen ' + screen + ' ' + parent + '\n\nkeyValue\n    value String sys 0x00000000 0\n'
-        text += '    label "MU1427 / 791 v' + VERSION + ' (pre-release, revision 2)"\n    poll 0\n'
+        text += '    label "MU1427 / 791 v' + VERSION + ' (pre-release, revision 3)"\n    poll 0\n'
         for action, label in entries:
             actions[action] = label
             name = 'cpmap_mu1427_' + action + '.sh'

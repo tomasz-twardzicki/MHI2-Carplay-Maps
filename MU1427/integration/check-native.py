@@ -103,6 +103,7 @@ def main():
                           'unresolved_new_imports': [], 'inherited_factory_host_symbols': sorted(inherited),
                           'matching_firmware_exports': not inherited}
     source = (a.build / 'source/MU1367/integration/src/runtime/card-core/source/altscreen_handshake_probe.c').read_text()
+    source += (a.build / 'source/MU1367/integration/src/runtime/card-core/source/adapter_display_response.h').read_text()
     late = set(re.findall(r'resolve\(\s*"([A-Za-z0-9_]+)"', source))
     assert not late - available, ('missing late-bound core API', sorted(late - available))
     # Inventory comes from these firmware images, never from SDK/emulator additions.

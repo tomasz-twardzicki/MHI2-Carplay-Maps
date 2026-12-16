@@ -24,16 +24,27 @@ The port also adapts lane-reply headers and the mirror renderer's library names.
   with projection settings moved to a separate archive on their persistent filesystem.
 - **Recover interrupted installation**, including partial staging files left by power loss.
 
-All 18 native/JAR runtime files are unchanged from the original v1.5.4-e. Update the
-Toolbox from the rebuilt card to install its menu scripts. Repeating Install / upgrade
-refreshes the saved recovery controller on an already installed v1.5.4-e.
+**Revision 3 adds Adapter cluster compatibility in CarPlay-Tuning, off by default.**
+Enable it, then reconnect CarPlay to offer the cluster in the separate display
+property response. Main-screen stream 110 remains separate from cluster stream 111;
+the adapter still needs to carry the secondary stream. It does not add wireless
+hardware or repair adapters that cannot relay cluster video. Disabling restores
+the baseline property response and preserves ordinary wired cluster advertising.
+
+Only the two map cores change; the other 16 native/JAR runtime files are unchanged.
+Update Toolbox from the new card. Existing v1.5.4-e installations update the known
+core in one Install / upgrade pass, preserving the original snapshot, settings and
+turn-card choice; fully reboot afterwards. The option remains off unless selected.
+The original v1.2.0 two-pass migration and the revision-2 recovery menus remain.
 
 Passed: host behavior, fresh/repeat/restore/failure installation, Toolbox settings/readback,
 both JAR linkage variants, native ELF/API/command checks, host rescue and exact-v1.2.0
 upgrade checks for every published map layout, with/without native guidance and NAI.
 Same-boot retries are blocked; interrupted upgrades resume from verified snapshots.
 [VERIFICATION.json](VERIFICATION.json) pins the exact cases and results to this ZIP.
-**Not run:** MU1427 factory J9 or shell in QNX emulation, or a car test. The rescue
+The new response passed host sanitizers and QNX ARM response/loader checks with
+MU1427 firmware libc/socket and simulated CF/stock callbacks.
+**Not run:** MU1427 factory J9 or shell in QNX emulation, or a car/adapter test. The rescue
 autorun transport has not been exercised on an MU1427 unit. Treat this as a test
 package until vehicle validation, rather than a vehicle-validated stable release.
 

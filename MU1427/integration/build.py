@@ -32,12 +32,33 @@ def run(*args, **kw):
     return subprocess.run(list(map(str, args)), check=True, **kw)
 
 
+def reuse_unchanged_jars(runtime, published):
+    previous=json.loads((HERE/'PREVIOUS.json').read_text())
+    assert sha(published.read_bytes()) in previous['runtime_reuse_archives']
+    names={'CarPlayMU1427Guidance.jar':'CarPlayMU1427Guidance.jar',
+           'CarPlayMU1427Audio.jar':'CarPlayMU1427Audio.jar',
+           'CarPlayMU1427NavIgnore.jar':'CarPlayMU1427NavIgnore.jar',
+           'CarPlayClusterControls.jar':'CarPlayClusterControls.jar',
+           'base/VCMenu.jar':'VCMenu.jar','tuning/VCMenu.jar':'VCMenu-turn-cards.jar'}
+    receipts={}
+    with zipfile.ZipFile(published) as outer:
+        for path,name in names.items():
+            target=runtime/path;old=outer.read('Custom/carplay_mu1427_v154/'+name)
+            with zipfile.ZipFile(io.BytesIO(old)) as a,zipfile.ZipFile(target) as b:
+                assert set(a.namelist())==set(b.namelist()),path
+                assert all(a.read(n)==b.read(n) for n in a.namelist()),path
+            target.write_bytes(old)
+            receipts[path]={'sha256':sha(old),'every_uncompressed_entry_matched':True}
+    return receipts
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for n in ('base', 'stock-jar', 'jxe', 'java-home', 'asm-dir', 'toolchain', 'output'):
         p.add_argument('--' + n, type=Path, required=True)
     p.add_argument('--native-reference', type=Path,
                    help='Reuse linked cores only when freshly compiled object bytes match exactly')
+    p.add_argument('--published-runtime',type=Path,required=True,help='Pinned MU1427 release ZIP (revision 2 or 3); reuse JARs only after comparing every entry')
     a = p.parse_args()
     assert sha(a.base.read_bytes()) == BASE_SHA
     assert sha(a.jxe.read_bytes()) == JXE_SHA
@@ -67,6 +88,13 @@ def main():
     profile = src / 'src/runtime/card-core/source/profile_card.h'
     profile.write_text(replace(profile.read_text(), 'CPMAP_FIRMWARE != 1367',
         'CPMAP_FIRMWARE != 1427') + '\n#define MHI2_SESSION_AES_KEY_OFFSET 448U /* MU1427 AirPlay 210.81 */\n')
+    # Both variants share the same opt-in property-response hook. Keep the
+    # default /info behavior and all MU1427-specific crypto offsets intact.
+    for variant in ('runtime', 'card-tuning'):
+        folder = src / ('src/' + variant + '/card-core/source')
+        (folder / 'adapter_display_response.h').write_bytes((HERE / 'adapter_display_response.h').read_bytes())
+        core = folder / 'altscreen_handshake_probe.c'
+        core.write_text(core.read_text() + '\n#include "adapter_display_response.h"\n')
     cover = src / 'src/audio/CoverBridge.java'
     cover.write_text(replace(cover.read_text(), '/mnt/app/carplay-mu1427-artwork',
                             '/mnt/app/carplay-mu1427-v154'))
@@ -156,7 +184,8 @@ if __name__=='__main__': main()
             for name in controls.namelist():
                 if name.startswith('de/'):
                     j.writestr(name, controls.read(name))
-    result = {'version': '1.5.4', 'firmware': 'MU1427 K3342', 'source_revision': REVISION,
+    reused_jars = reuse_unchanged_jars(out / 'runtime',a.published_runtime)
+    result = {'unchanged_jars':reused_jars,'published_runtime_sha256':sha(a.published_runtime.read_bytes()),'version': '1.5.4', 'firmware': 'MU1427 K3342', 'source_revision': REVISION,
               'base_archive_sha256': BASE_SHA, 'jxe_sha256': JXE_SHA,
               'aes_session_key_offset': 448, 'home_tiles': False,
               'settings_interface': 'Toolbox; no HMI view override',

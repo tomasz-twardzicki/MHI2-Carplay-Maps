@@ -4,6 +4,14 @@ First-car-test package for exact K3342 MU1427. [Installation and recovery](START
 The immutable MU1367 v1.5.4 source and ZIP are the inputs; concurrent MU1367 day/night
 and v1.5.5 home-screen work is excluded. No publication or vehicle validation is implied.
 
+Revision 3 adds the default-off **Adapter cluster compatibility** setting in
+CarPlay-Tuning. Its MU1427-specific core hook handles the separate display-property
+response and preserves the main display. The extra stream is still requested by
+the phone/adapter. Known revision-1/2 cores upgrade in one pass with a full reboot;
+their OEM snapshots and card-mode selection stay intact. The persistent setting
+uses the same private preference directory and rollback archival as other tuning.
+Host sanitizer and QNX native results are separate from physical adapter/car tests.
+
 Package revision 2 adds **Collect diagnostics to SD**, explicit **Restore saved OEM
 snapshot**, **FULL ROLLBACK to OEM**, and interrupted-install recovery entries. The
 repack starts from the published v1.5.4-e ZIP pinned to `30afe591…`; all 18 native/JAR
@@ -41,7 +49,7 @@ outside the repository. `STOCK` must be converted from the exact JXE pinned in
 package can be read with `MU1367/port/firmware.py`; do not mount or modify it.
 
 ```sh
-python3 MU1427/integration/build.py --base "$BASE154" --jxe "$JXE" \
+python3 MU1427/integration/build.py --base "$BASE154" --published-runtime "$PUBLISHED_V154E_ZIP" --jxe "$JXE" \
   --stock-jar "$STOCK" --java-home "$JDK8" --asm-dir "$ASM" \
   --toolchain "$QNX" --output "$BUILD"
 python3 MU1427/integration/package.py --base "$BASE154" --build "$BUILD" \
@@ -72,3 +80,24 @@ It is useful when the build VM is unavailable; it never substitutes a differentl
 Host behavior, linkage, ELF/firmware checks, QNX execution and a car test are distinct
 results. The release's `VERIFICATION.json` records which actually ran on that ZIP.
 Keep OEM files, converted factory classes and test filesystem snapshots private.
+
+
+Revision-3 adapter checks, in addition to the package suites:
+
+```sh
+python3 MU1427/integration/test-adapter.py --build "$BUILD" \
+  --factory-airplay "$INPUTS/libairplay" --output "$ADAPTER_HOST"
+python3 MU1427/integration/test-adapter-qnx.py --build "$BUILD" \
+  --toolchain "$QNX" --boot-fixture "$QNX_BOOT" \
+  --factory-airplay "$INPUTS/libairplay" --factory-libc "$FW_LIBC" \
+  --factory-socket "$FW_SOCKET" --output "$ADAPTER_QNX"
+```
+
+The host suite covers 72 response/preference cases with ASan/UBSan. QNX runs
+66 response/preference cases and 32 loader/argument cases over the actual cores,
+using MU1427 firmware libc/socket. The minimal QNX fixture stores the preference
+as a flat `/dev/shmem` file; directory/symlink/FIFO rejection is covered on the
+host filesystem. Both use CF/stock callback doubles and do not test an adapter.
+Unchanged JARs are reused from a pinned MU1427 revision-2 or revision-3 ZIP only after all
+uncompressed entries match the fresh rebuild, so metadata timestamps do not
+unnecessarily change installation identities.

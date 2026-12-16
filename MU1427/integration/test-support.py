@@ -54,11 +54,20 @@ def main():
     for name, digest in json.loads((sd / 'FILES_SHA256.json').read_text()).items():
         assert sha((sd / name).read_bytes()) == digest, name
     unchanged = []
+    changed = []
+    prior = json.loads((HERE / 'PREVIOUS.json').read_text())
+    assert sha(a.base.read_bytes()) == prior['archive_sha256']
     for f in base.rglob('*'):
         if f.is_file() and (f.read_bytes().startswith(b'\x7fELF') or f.suffix == '.jar'):
             name = f.relative_to(base)
-            assert (root / name).read_bytes() == f.read_bytes(), name
-            unchanged.append(str(name))
+            if str(name) in ('core.so','core-turn-cards.so'):
+                expected = prior['core' if str(name)=='core.so' else 'core-turn-cards']
+                assert sha(f.read_bytes()) == expected
+                assert (root / name).read_bytes() != f.read_bytes()
+                changed.append(str(name))
+            else:
+                assert (root / name).read_bytes() == f.read_bytes(), name
+                unchanged.append(str(name))
     # Validate the real parent graph and every generated script target.
     entries = {}
     for name in ('carplay-maps-vc', 'carplay-maps-vc-diagnostics', 'carplay-maps-vc-recovery', 'carplay-maps-vc-tuning'):
@@ -169,10 +178,62 @@ def main():
     assert (directory.parent / 'cpmap-ui-rollback-0/settings.state').read_bytes() == settings
     assert (unit / 'mnt/app/carplay-mu1427-v154/backup/driver').is_file()
     menu('full-rollback', 'rollback-repeat');originals()
+    # New preference defaults off and is independent of every existing store.
+    reset();install()
+    text=menu('prefs-show','adapter-default-off');assert 'ADAPTER_CLUSTER_COMPATIBILITY=off' in text
+    assert not (unit/'mnt/icab/persistent/cpmap-ui/adapter-cluster.state').exists()
+    menu('prefs-map','adapter-setup-map');directory=unit/'mnt/icab/persistent/cpmap-ui'
+    old_settings=(directory/'settings.state').read_bytes()
+    menu('prefs-adapter-on','adapter-enable');assert (directory/'adapter-cluster.state').read_bytes()==(root/'preferences/adapter-1').read_bytes()
+    text=menu('prefs-show','adapter-read-on');assert 'ADAPTER_CLUSTER_COMPATIBILITY=on' in text
+    menu('cards-on','adapter-card-change-preserves-on');assert (directory/'adapter-cluster.state').read_bytes()==(root/'preferences/adapter-1').read_bytes()
+    menu('prefs-adapter-off','adapter-disable');text=menu('prefs-show','adapter-read-off');assert 'ADAPTER_CLUSTER_COMPATIBILITY=off' in text
+    assert (directory/'settings.state').read_bytes()==old_settings
+    (directory/'adapter-cluster.state').write_text('corrupt')
+    assert 'ADAPTER_CLUSTER_COMPATIBILITY=off' in menu('prefs-show','adapter-corrupt-default-off')
+    (directory/'adapter-cluster.state').unlink();(directory/'adapter-cluster.state').symlink_to(outside)
+    before=snap();menu('prefs-adapter-on','adapter-state-symlink-refusal',ok=False);assert snap()==before
+    (directory/'adapter-cluster.state').unlink()
+    template=root/'preferences/adapter-1';saved=template.read_bytes();template.write_bytes(b'bad template')
+    before=snap();menu('prefs-adapter-on','adapter-template-corruption-refusal',ok=False);assert snap()==before;template.write_bytes(saved)
+    menu('prefs-adapter-on','adapter-enable-before-rollback')
+    menu('full-rollback','adapter-rollback-archives-setting');originals()
+    assert (directory.parent/'cpmap-ui-rollback-0/adapter-cluster.state').read_bytes()==saved
+    # Both original published core modes update in one pass and keep their OEM snapshot.
+    for cards in (False,True):
+        reset();install(base)
+        if cards:command(base/'control.sh',['cards-on',base],'prior-cards-on')
+        before_backup={str(f.relative_to(unit)):f.read_bytes() for f in (unit/'mnt/app/carplay-mu1427-v154/backup').rglob('*') if f.is_file()}
+        before_index=(unit/'mnt/app/carplay-mu1427-v154/backup-index').read_bytes()
+        menu('prefs-adapter-on','adapter-refuses-old-core-'+str(cards),ok=False)
+        menu('install','update-published-core-'+str(cards))
+        assert (unit/'mnt/app/carplaymaps/core.so').read_bytes()==(root/('core-turn-cards.so' if cards else 'core.so')).read_bytes()
+        assert before_backup=={str(f.relative_to(unit)):f.read_bytes() for f in (unit/'mnt/app/carplay-mu1427-v154/backup').rglob('*') if f.is_file()}
+        assert before_index==(unit/'mnt/app/carplay-mu1427-v154/backup-index').read_bytes()
+        if cards:assert (unit/'mnt/app/carplay-mu1427-v154/CARDS').read_text().strip()=='on'
+        menu('prefs-adapter-on','adapter-enable-after-update-'+str(cards))
+        menu('install','update-idempotent-'+str(cards))
+        assert (directory/'adapter-cluster.state').read_bytes()==saved
+        menu('remove','update-published-restore-'+str(cards));originals()
+    for damage in ('core','backup','boot'):
+        reset();install(base)
+        f=unit/({'core':'mnt/app/carplaymaps/core.so','backup':'mnt/app/carplay-mu1427-v154/backup/driver','boot':paths['boot']}[damage]);f.write_bytes(b'altered')
+        before=snap();menu('install','update-refuses-altered-'+damage,ok=False);assert snap()==before
     reset();install(base)
     menu('install', 'refresh-published-recovery-controller')
     assert (unit / 'mnt/app/carplay-mu1427-v154/control.sh').read_bytes() == (root / 'control.sh').read_bytes()
     menu('full-rollback', 'rollback-original-published-install');originals()
+    for point in ('core-stage','core-commit','controller-commit'):
+        reset();install(base)
+        inject=out/('update-fault-'+point);inject.mkdir();marker=out/('update-fault-marker-'+point)
+        if point=='core-stage':name='cp';pattern='*carplaymaps/core.so'
+        elif point=='core-commit':name='mv';pattern='*carplaymaps/core.so.mu1427-new'
+        else:name='mv';pattern='*control.sh.refresh'
+        (inject/name).write_text('#!/bin/sh\nfor ARG in "$@";do case "$ARG" in '+pattern+') if [ ! -e "'+str(marker)+'" ];then : > "'+str(marker)+'";exit 1;fi;;esac;done\nexec /bin/'+name+' "$@"\n')
+        (inject/name).chmod(0o755)
+        menu('install','update-fault-'+point,ok=False,env={'PATH':str(inject)+':'+os.environ['PATH']})
+        originals();assert (unit/'mnt/app/carplay-mu1427-v154/backup-index').is_file()
+
     for guidance in (False, True):
         reset();prefs()
         old = out / 'legacy'
@@ -201,7 +262,7 @@ def main():
     directory.symlink_to(directory.parent / 'settings-target', target_is_directory=True)
     before = snap();menu('full-rollback', 'rollback-settings-symlink-refusal', ok=False);assert snap() == before
     report = {'passed': True, 'archive_sha256': sha(a.package.read_bytes()), 'base_archive_sha256': sha(a.base.read_bytes()),
-              'runtime_files_unchanged': unchanged, 'menu_entries': len(entries), 'cases': results,
+              'runtime_files_unchanged': unchanged, 'runtime_files_changed': changed, 'menu_entries': len(entries), 'cases': results,
               'scope': 'host fixtures; actual generated menu wrappers; ARM hash helper substituted; no car/QNX execution'}
     (out / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
     print('MU1427 support checks passed:', len(results), 'cases;', len(unchanged), 'runtime files unchanged')

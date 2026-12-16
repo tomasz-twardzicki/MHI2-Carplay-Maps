@@ -161,6 +161,8 @@ def main():
     upgrade = (HERE / 'upgrade.sh').read_text().replace('@TABLE@', table).replace('@LEGACY_TABLE@', lt)
     (root / 'upgrade.sh').write_text(upgrade)
     table += 'H_UPGRADE=' + sha(upgrade.encode()) + '\n'
+    previous = json.loads((HERE / 'PREVIOUS.json').read_text())
+    table += 'H_PREVIOUS_CORE=' + previous['core'] + '\nH_PREVIOUS_CORE_CARD=' + previous['core-turn-cards'] + '\n'
     control = (HERE / 'control.sh').read_text().replace('@TABLE@', table)
     control = control.replace('MU1427_RELEASE_1_5_4_INSTALLED', 'MU1427_RELEASE_1_5_4_E_INSTALLED')
     (root / 'control.sh').write_text(control)
@@ -208,7 +210,7 @@ exit 1
                 'upgrade_from': {'release': legacy['release_tag'], 'archive_sha256': legacy['archive_sha256'], 'passes': 2, 'reboot_between_passes': True},
                 'archive': ARCHIVE, 'entries': entries, 'ident_sha256': sha(ident), 'support': support,
                 'source_directory': 'MU1427/integration', 'android_auto': False,
-                'turn_card_default': False, 'defaults': {'fps': 40, 'idr': 5},
+                'turn_card_default': False, 'defaults': {'fps': 40, 'idr': 5, 'adapter_cluster_compatibility': False},
                 'installation': 'exact OEM transaction; automatic two-pass migration from published MU1427 v1.2.0',
                 'reused_native_payloads': {k: {'base_path': v[0], 'sha256': entries[k]['sha256'],
                     'base_sha256': sha(base.read(v[0])),

@@ -1,9 +1,9 @@
 {
   "passed": true,
-  "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
+  "archive_sha256": "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024",
   "host": {
     "passed": true,
-    "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
+    "archive_sha256": "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024",
     "abi": {
       "base": {
         "installed_classes": 74,
@@ -215,15 +215,25 @@
         "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
         "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=2"
       },
+      "prefs-adapter-on": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=2"
+      },
+      "prefs-adapter-off": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=2"
+      },
       "prefs-show": {
         "passed": true,
-        "output": "settings.state\nformat=3\nvc_map_mask=0\nvc_mirror_mask=0\ncarplay_information=3\ngeneration=1\ncrc32=8773239f\ndisplay.state\nformat=1\nstream=1\nlayout=3\ngeneration=1\ncrc32=6fd302ec\nanimation.state\nformat=1\nmode=2\ngeneration=1\ncrc32=744ccbf1",
+        "output": "settings.state\nformat=3\nvc_map_mask=0\nvc_mirror_mask=0\ncarplay_information=3\ngeneration=1\ncrc32=8773239f\ndisplay.state\nformat=1\nstream=1\nlayout=3\ngeneration=1\ncrc32=6fd302ec\nanimation.state\nformat=1\nmode=2\ngeneration=1\ncrc32=744ccbf1\nadapter-cluster.state\nformat=1\nenabled=0\ngeneration=1\ncrc32=a8835294\nADAPTER_CLUSTER_COMPATIBILITY=off",
         "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=2"
       }
     },
     "rescue": {
       "passed": true,
-      "archive_sha256": "ae4e6136fb3d9abbf2d016dbc37b2ad845b50c2059db129dd38e03706137accb",
+      "archive_sha256": "b78cf069992cd35d7c2fca153c2a19318d54765c46ac783ffefc8ca52005c67a",
       "host_snapshot_recovery": true,
       "swdl_hashes_checked": true,
       "autorun_on_vehicle_tested": false
@@ -282,12 +292,12 @@
         "matching_firmware_exports": true
       },
       "core-turn-cards.so": {
-        "sha256": "dff4a74ef20eb00a51e8830efff8680bbe3b2984edd171c5c09579eb99707420",
+        "sha256": "db4390b6a82b9bb130b254a1c8c77440e2c877477d938a3e6935cf216e4c64f4",
         "needed": [
           "libsocket.so.3",
           "libc.so.3"
         ],
-        "strong_imports": 58,
+        "strong_imports": 59,
         "unresolved_new_imports": [],
         "inherited_factory_host_symbols": [],
         "matching_firmware_exports": true
@@ -341,12 +351,12 @@
         "matching_firmware_exports": true
       },
       "core.so": {
-        "sha256": "9e8e8984697aa9646b4d21564bb826ec454e961f597dcc68421d6809dbb1982e",
+        "sha256": "8d7cec566ef2c05e0b80bf090258f12d3e15cc5dfef5a3f76895ec55a7f8868c",
         "needed": [
           "libsocket.so.3",
           "libc.so.3"
         ],
-        "strong_imports": 58,
+        "strong_imports": 59,
         "unresolved_new_imports": [],
         "inherited_factory_host_symbols": [],
         "matching_firmware_exports": true
@@ -372,6 +382,7 @@
       "AES_CTR_Init",
       "AES_CTR_Update",
       "AirPlayCopyServerInfo",
+      "AirPlayReceiverServerPlatformCopyProperty",
       "AirPlayReceiverSessionScreen_UpdateState",
       "AirPlayReceiverSessionSendCommand",
       "AirPlayReceiverSessionSetup",
@@ -382,14 +393,18 @@
       "CFArrayCreateMutable",
       "CFArrayCreateMutableCopy",
       "CFArrayGetCount",
+      "CFArrayGetTypeID",
       "CFArrayGetValueAtIndex",
       "CFDataCreate",
       "CFDictionaryCreateMutable",
       "CFDictionaryGetInt64",
+      "CFDictionaryGetTypeID",
       "CFDictionaryGetValue",
       "CFDictionarySetCString",
       "CFDictionarySetInt64",
       "CFDictionarySetValue",
+      "CFEqual",
+      "CFGetTypeID",
       "CFNumberCreateInt64",
       "CFRelease",
       "CFRetain",
@@ -446,7 +461,7 @@
   "upgrade": {
     "passed": true,
     "legacy_archive_sha256": "7cdebcf2ab7a37bbcb63d9fc4da58b645a9fac3aa9eee780e561ccdee45c9767",
-    "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
+    "archive_sha256": "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024",
     "cases": {
       "default-rg0-nai0": {
         "passed": true,
@@ -599,7 +614,7 @@
       }
     },
     "rescue": {
-      "archive_sha256": "ae4e6136fb3d9abbf2d016dbc37b2ad845b50c2059db129dd38e03706137accb",
+      "archive_sha256": "b78cf069992cd35d7c2fca153c2a19318d54765c46ac783ffefc8ca52005c67a",
       "interrupted_upgrade_recovered": true
     },
     "scope": "host fixtures installed with the exact published v1.2.0 scripts and payloads; hash helper substituted; reboot modeled by fresh RAM",
@@ -607,15 +622,14 @@
   },
   "support": {
     "passed": true,
-    "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
-    "base_archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+    "archive_sha256": "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024",
+    "base_archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
     "runtime_files_unchanged": [
       "rgi-observer",
       "VCMenu.jar",
       "cpvc-mirror-canvas",
       "verify",
       "artwork-fetch",
-      "core-turn-cards.so",
       "VCMenu-turn-cards.jar",
       "libcpvc-mirror-tap.so",
       "CarPlayClusterControls.jar",
@@ -626,10 +640,13 @@
       "carplay-cluster-supervisor",
       "CarPlayMU1427Guidance.jar",
       "libcpvc-dmdt-query.so",
-      "core.so",
       "ipod-drvr-iap2.so"
     ],
-    "menu_entries": 34,
+    "runtime_files_changed": [
+      "core-turn-cards.so",
+      "core.so"
+    ],
+    "menu_entries": 36,
     "cases": {
       "collect-read-only": {
         "passed": true
@@ -667,10 +684,97 @@
       "rollback-repeat": {
         "passed": true
       },
+      "adapter-default-off": {
+        "passed": true
+      },
+      "adapter-setup-map": {
+        "passed": true
+      },
+      "adapter-enable": {
+        "passed": true
+      },
+      "adapter-read-on": {
+        "passed": true
+      },
+      "adapter-card-change-preserves-on": {
+        "passed": true
+      },
+      "adapter-disable": {
+        "passed": true
+      },
+      "adapter-read-off": {
+        "passed": true
+      },
+      "adapter-corrupt-default-off": {
+        "passed": true
+      },
+      "adapter-state-symlink-refusal": {
+        "passed": true
+      },
+      "adapter-template-corruption-refusal": {
+        "passed": true
+      },
+      "adapter-enable-before-rollback": {
+        "passed": true
+      },
+      "adapter-rollback-archives-setting": {
+        "passed": true
+      },
+      "adapter-refuses-old-core-False": {
+        "passed": true
+      },
+      "update-published-core-False": {
+        "passed": true
+      },
+      "adapter-enable-after-update-False": {
+        "passed": true
+      },
+      "update-idempotent-False": {
+        "passed": true
+      },
+      "update-published-restore-False": {
+        "passed": true
+      },
+      "prior-cards-on": {
+        "passed": true
+      },
+      "adapter-refuses-old-core-True": {
+        "passed": true
+      },
+      "update-published-core-True": {
+        "passed": true
+      },
+      "adapter-enable-after-update-True": {
+        "passed": true
+      },
+      "update-idempotent-True": {
+        "passed": true
+      },
+      "update-published-restore-True": {
+        "passed": true
+      },
+      "update-refuses-altered-core": {
+        "passed": true
+      },
+      "update-refuses-altered-backup": {
+        "passed": true
+      },
+      "update-refuses-altered-boot": {
+        "passed": true
+      },
       "refresh-published-recovery-controller": {
         "passed": true
       },
       "rollback-original-published-install": {
+        "passed": true
+      },
+      "update-fault-core-stage": {
+        "passed": true
+      },
+      "update-fault-core-commit": {
+        "passed": true
+      },
+      "update-fault-controller-commit": {
         "passed": true
       },
       "setup-legacy-video": {
@@ -705,6 +809,53 @@
       }
     },
     "scope": "host fixtures; actual generated menu wrappers; ARM hash helper substituted; no car/QNX execution"
+  },
+  "adapter_host": {
+    "passed": true,
+    "host_sanitizers": true,
+    "response_cases": 72,
+    "factory_abi": {
+      "factory_sha256": "34503a9f18799420005d7bd40c3cbf84634c8c9030bb0dcba79d519f0227e949",
+      "five_argument_abi_pinned": true,
+      "interposable": true
+    },
+    "results": {
+      "base": {
+        "passed": true,
+        "cases": 36,
+        "output": "DISPLAY_PROPERTY_PASS cases=36 stock_calls=27 main_unchanged=1 leaks=0",
+        "core_sha256": "8d7cec566ef2c05e0b80bf090258f12d3e15cc5dfef5a3f76895ec55a7f8868c"
+      },
+      "tuning": {
+        "passed": true,
+        "cases": 36,
+        "output": "DISPLAY_PROPERTY_PASS cases=36 stock_calls=27 main_unchanged=1 leaks=0",
+        "core_sha256": "db4390b6a82b9bb130b254a1c8c77440e2c877477d938a3e6935cf216e4c64f4"
+      }
+    },
+    "qnx_execution": false,
+    "adapter_test": false,
+    "vehicle_tested": false
+  },
+  "adapter_qnx": {
+    "passed": true,
+    "qnx_execution": true,
+    "response_cases": 66,
+    "preloaded_core_abi_cases": 32,
+    "preference_storage": "QNX /dev/shmem flat file; symlink/directory/FIFO rejection covered by host filesystem tests",
+    "cf_objects": "reference-counted test doubles",
+    "stock_property": "recording shim",
+    "factory_abi_checked": true,
+    "factory_airplay_sha256": "34503a9f18799420005d7bd40c3cbf84634c8c9030bb0dcba79d519f0227e949",
+    "factory_libc_sha256": "775139dc7381b8aa7001330dafe93b5cb8b0f779eb8e97d5ee32ca93bb85d2f1",
+    "factory_socket_sha256": "1428b0fe57178db6ebb119d5600eab6cc930938b349ab63bc5adaa9b77ca073b",
+    "adapter_test": false,
+    "car_test": false,
+    "core_sha256": {
+      "base": "8d7cec566ef2c05e0b80bf090258f12d3e15cc5dfef5a3f76895ec55a7f8868c",
+      "tuning": "db4390b6a82b9bb130b254a1c8c77440e2c877477d938a3e6935cf216e4c64f4"
+    },
+    "qemu_log_sha256": "303db319ffbd6817dfffa992f5482e74c949ee0e4af8635a6e732ca8754c91f2"
   },
   "qnx_factory_j9_tested": false,
   "qnx_factory_shell_tested": false,

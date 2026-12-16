@@ -1,0 +1,9 @@
+{
+  "archive_sha256": "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
+  "core": "9e8e8984697aa9646b4d21564bb826ec454e961f597dcc68421d6809dbb1982e",
+  "core-turn-cards": "dff4a74ef20eb00a51e8830efff8680bbe3b2984edd171c5c09579eb99707420",
+  "runtime_reuse_archives": [
+    "8de225a958fe4d494162cd11eb364ea0b1cc16467233ef8ebf5d1e9cbb083eec",
+    "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024"
+  ]
+}

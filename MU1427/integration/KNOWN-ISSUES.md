@@ -1,5 +1,11 @@
 # MU1427 v1.5.4-e pre-release limits
 
+- Revision 3 adds **Adapter cluster compatibility** in CarPlay-Tuning, disabled
+  by default. It affects display advertising, not the adapter's stream relay.
+  No physical adapter/car test has been performed; support depends on the adapter
+  actually requesting type 111 and forwarding valid video. Reconnect after changes.
+- Existing revision-1/2 v1.5.4-e installations have a pinned one-pass core update;
+  unknown core modifications and damaged snapshots are refused before writes.
 - Package revision 2 adds the CarPlay diagnostic collector and explicit snapshot
   restore/full OEM rollback entries. Update the Toolbox from this revised card;
   existing unit menu scripts do not refresh just by replacing files on the SD.

@@ -42,7 +42,7 @@ current(){
  fi
  expected "$1"
 }
-restore(){
+snapshot_valid(){
  check "$ROOT/backup-index" "$BACKUP_INDEX" || return 1
  for K in boot $KEYS; do
   T=$(target "$K") || return 1
@@ -53,6 +53,10 @@ restore(){
    *) [ "$H" = absent ] && regular "$ROOT/backup/$K.absent" || return 1;;
   esac
  done
+ return 0
+}
+restore(){
+ snapshot_valid || return 1
  native mount -uw /mnt/app || return 1
  native mount -uw /mnt/system || return 1
  # Disable loading first. Backups and saved controller are retained.
@@ -154,8 +158,40 @@ done
 if regular "$ROOT/STATE"; then
  [ "$(cat "$ROOT/STATE")" = installed ] || fail SAVED_SNAPSHOT_PRESENT_USE_RECOVER
  [ "$(cat "$ROOT/VERSION")" = "$BUILD" ] || fail OTHER_BUILD_PRESENT
- for K in $KEYS; do check "$(target "$K")" "$(current "$K")" || fail INSTALLED_FILE_CHANGED; done
+ # Revision 3: update only a byte-identified published predecessor core.
+ # All unchanged payloads, the saved boot and the complete OEM snapshot must
+ # still validate. Unknown/modified cores remain refused before any write.
+ OLD_CORE=no
+ for K in $KEYS;do
+  if check "$(target "$K")" "$(current "$K")";then :
+  elif [ "$K" = core ];then
+   OLD=$H_PREVIOUS_CORE
+   if regular "$ROOT/CARDS" && [ "$(cat "$ROOT/CARDS")" = on ];then OLD=$H_PREVIOUS_CORE_CARD;fi
+   check "$(target core)" "$OLD" || fail INSTALLED_FILE_CHANGED
+   OLD_CORE=yes
+  else fail INSTALLED_FILE_CHANGED;fi
+ done
  check "$(target boot)" "$(cat "$ROOT/installed-boot.sha256")" || fail BOOT_CHANGED
+ if [ "$OLD_CORE" = yes ];then
+  BACKUP_INDEX=$(cat "$ROOT/BACKUPS_READY")
+  snapshot_valid || fail UPDATE_SNAPSHOT_INVALID
+  regular "$ROOT/control.sh" && absent "$ROOT/control.sh.refresh" || fail SAVED_CONTROLLER_PATH
+  absent "$(target core).mu1427-new" || fail STALE_STAGE
+  S=$(payload core)
+  if regular "$ROOT/CARDS" && [ "$(cat "$ROOT/CARDS")" = on ];then S=core-turn-cards.so;fi
+  check "$P/$S" "$(current core)" || fail CORE_UPDATE_PAYLOAD
+  native mount -uw /mnt/app || fail APP_REMOUNT
+  WRITING=yes
+  cp -p "$(target core)" "$(target core).mu1427-new" &&
+   cat "$P/$S" > "$(target core).mu1427-new" &&
+   check "$(target core).mu1427-new" "$(current core)" || fail CORE_UPDATE_STAGE
+  cp "$P/control.sh" "$ROOT/control.sh.refresh" || fail UPDATE_RECOVERY_STAGE
+  mv "$(target core).mu1427-new" "$(target core)" || fail CORE_UPDATE_COMMIT
+  mv "$ROOT/control.sh.refresh" "$ROOT/control.sh" || fail UPDATE_RECOVERY_COMMIT
+  sync;WRITING=no
+  echo MU1427_V154_ADAPTER_UPDATE_INSTALLED_FULL_REBOOT_REQUIRED
+  exit 0
+ fi
  # Repackaged support tools may change while all runtime bytes remain equal.
  # Refresh the saved recovery controller during the ordinary repeat install.
  regular "$ROOT/control.sh" && absent "$ROOT/control.sh.refresh" || fail SAVED_CONTROLLER_PATH

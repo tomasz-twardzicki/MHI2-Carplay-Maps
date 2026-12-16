@@ -53,7 +53,7 @@ for DIR in carplay_altscreen_handshake carplay-route-guidance carplaymaps-diagno
   copy_text "$F" "$OUT/ramdisk/$DIR-${F##*/}"
  done
 done
-for F in settings.state settings.previous display.state display.previous animation.state animation.previous stream-test.conf;do
+for F in settings.state settings.previous display.state display.previous animation.state animation.previous adapter-cluster.state adapter-cluster.previous stream-test.conf;do
  copy_text "$M/mnt/icab/persistent/cpmap-ui/$F" "$OUT/preferences/$F"
 done
 for DIR in carplay-mu1427-v154 carplay-mu1427-v120-upgrade carplay-mu1427-oem-rollback;do

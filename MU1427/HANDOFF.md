@@ -53,3 +53,38 @@ Revision 2 passed 24 support cases through the generated menu wrappers, 17 host
 behavior suites, 22 installer cases, 18 settings/readback cases, both JAR linkage
 variants and all 26 exact-v1.2.0 upgrade cases. Native ELF/API evidence is reused
 only after confirming all native payload hashes. No new QNX or car test is claimed.
+
+
+## Revision 3 — opt-in adapter cluster compatibility
+
+Replaces the assets and moves the same MU1427-v1.5.4-e tag at the user's request.
+The setting is in CarPlay-Tuning as **Adapter cluster compatibility: on/off**,
+with off as the default. Reconnect CarPlay after changing it. The canonical CRC
+preference is `adapter-cluster.state` in the existing persistent `cpmap-ui` folder;
+missing, malformed and symlinked records leave the option disabled.
+
+Both map cores add `AirPlayReceiverServerPlatformCopyProperty` and reuse their
+existing cluster descriptor builder. The main display objects stay intact;
+existing type-111 descriptors are not duplicated. Ordinary wired `/info` behavior
+is unchanged when disabled. This enables extra advertising, not a conversion of
+110 into 111 or an adapter-side video relay.
+
+The package keeps all 16 other native/JAR runtime files byte-identical to revision
+2. Freshly rebuilt JAR entries were compared before retaining published ZIP bytes.
+Known revision-1/2 cores upgrade in one Install / upgrade pass followed by a full
+reboot, preserving the original snapshot, preferences and turn-card selection.
+Unknown changes and damaged snapshots are refused. The published v1.2.0 two-pass
+migration and the revision-2 recovery menus remain supported.
+
+Validation: 72 ASan/UBSan host response/preference cases; 66 QNX ARM response cases
+and 32 loader/argument checks over the actual cores with MU1427 firmware
+libc/socket and CF/stock callback doubles; 53 menu/settings/update/recovery cases;
+26 v1.2.0 upgrade cases; 17 host behavior suites, 22 installer cases, 20 preference
+cases, both JAR linkage variants, 12 ELFs and 37 late-bound APIs. No physical
+adapter/car test, factory J9 or full factory-shell execution is claimed.
+
+Package SHA-256: `9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024`.
+Private inputs/builds/receipts are in `/private/tmp/mu1427-v154e-r3/`. Public delivery
+is `releases/MU1427/v1.5.4-e/`, with START_HERE, source companion, rescue card,
+manifest, checksums and VERIFICATION.json. Pre-release status stays on; Latest
+remains the stable MU1367 release. No MU1367 source/working-tree changes enter it.

@@ -21,3 +21,10 @@ retains identical patched executable content with MU1427's non-loaded build meta
 The source companion contains the exact exported v1.5.4 integration source, port
 tools, shared MU1427 patch dependencies and license notices. OEM firmware, converted
 factory classes, raw captures and private build inputs are excluded.
+
+
+Revision 3 adds the opt-in display-property response and its host/QNX tests in
+MU1427/integration. The tests use reference-counted CF and stock-function doubles;
+OEM firmware libc/socket remain private and are not distributed. The design is
+informed by chefranov/mhi2-au37x-carplay issue #25 and the request in this project's
+issue #12. No chefranov binary offsets or adapter firmware are installed.

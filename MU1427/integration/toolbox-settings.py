@@ -14,7 +14,9 @@ CHOICES = [
     ('prefs-layout0', 'Turn-card layout: narrow'), ('prefs-layout1', 'Turn-card layout: wide'),
     ('prefs-layout2', 'Turn-card layout: compact'), ('prefs-layout3', 'Turn-card layout: upstream compact'),
     ('prefs-animation0', 'Startup animation: every connection'),
-    ('prefs-animation1', 'Startup animation: once per boot'), ('prefs-animation2', 'Startup animation: off')]
+    ('prefs-animation1', 'Startup animation: once per boot'), ('prefs-animation2', 'Startup animation: off'),
+    ('prefs-adapter-on', 'Adapter cluster compatibility: on (reconnect)'),
+    ('prefs-adapter-off', 'Adapter cluster compatibility: off (default; reconnect)')]
 
 
 def crc(body):
@@ -35,6 +37,8 @@ def add(root):
                 'format=1\nstream=' + str(stream) + '\nlayout=' + str(layout) + '\ngeneration=1\n'))
     for mode in range(3):
         (templates / ('animation-' + str(mode))).write_bytes(crc('format=1\nmode=' + str(mode) + '\ngeneration=1\n'))
+    for enabled in (0, 1):
+        (templates / ('adapter-' + str(enabled))).write_bytes(crc('format=1\nenabled=' + str(enabled) + '\ngeneration=1\n'))
     hashes = 'expected(){ case "$1" in\n'
     for f in sorted(templates.iterdir()):
         hashes += ' ' + f.name + ') echo ' + hashlib.sha256(f.read_bytes()).hexdigest() + ';;\n'
@@ -58,7 +62,10 @@ check(){ regular "$1" || return 1;F=$1;[ "$M" != /net/mmx ] || F=${F#/net/mmx};n
 for C in cat awk cp mv rm mkdir sync;do command -v "$C" >/dev/null 2>&1 || fail "MISSING_$C";done
 parents "$PREF" && parents "$ROOT" && parents "$LOCK" || fail SYMLINK_PARENT
 if [ "$ACTION" = prefs-show ];then
- for N in settings.state display.state animation.state;do if regular "$PREF/$N";then echo "$N";cat "$PREF/$N";fi;done
+ for N in settings.state display.state animation.state adapter-cluster.state;do if regular "$PREF/$N";then echo "$N";cat "$PREF/$N";fi;done
+ if regular "$PREF/adapter-cluster.state" && check "$PREF/adapter-cluster.state" "$(expected adapter-1)";then
+  echo ADAPTER_CLUSTER_COMPATIBILITY=on
+ else echo ADAPTER_CLUSTER_COMPATIBILITY=off;fi
  exit 0
 fi
 check "$M/ifs/lsd.jxe" f46290b4a33b98d957170f6207073ad329316902a87cd4c27da4168548ad911a || fail EXACT_FIRMWARE_REQUIRED
@@ -87,6 +94,10 @@ case "$ACTION" in
  prefs-fps25) KIND=display;STREAM=4;;prefs-fps30) KIND=display;STREAM=2;;prefs-fps40) KIND=display;STREAM=1;;
  prefs-layout0) KIND=display;LAYOUT=0;;prefs-layout1) KIND=display;LAYOUT=1;;
  prefs-layout2) KIND=display;LAYOUT=2;;prefs-layout3) KIND=display;LAYOUT=3;;
+ prefs-adapter-on)
+  check "$M/mnt/app/carplaymaps/core.so" @CORE_HASH@ ||
+   check "$M/mnt/app/carplaymaps/core.so" @CORE_CARD_HASH@ || fail INSTALL_UPDATED_CORE_FIRST
+  KIND=adapter;MODE=1;;prefs-adapter-off) KIND=adapter;MODE=0;;
  prefs-animation0) KIND=animation;MODE=0;;prefs-animation1) KIND=animation;MODE=1;;prefs-animation2) KIND=animation;MODE=2;;
  *) fail UNKNOWN_ACTION;;
 esac
@@ -94,6 +105,7 @@ case "$KIND" in
  projection) NAME=projection-$MODE-$INFO;FILE=settings;;
  display) NAME=display-$STREAM-$LAYOUT;FILE=display;;
  animation) NAME=animation-$MODE;FILE=animation;;
+ adapter) NAME=adapter-$MODE;FILE=adapter-cluster;;
 esac
 H=$(expected "$NAME") || fail UNKNOWN_TEMPLATE
 check "$P/preferences/$NAME" "$H" || fail TEMPLATE_HASH
@@ -103,5 +115,5 @@ cp "$P/preferences/$NAME" "$PREF/$FILE.new" && mv "$PREF/$FILE.new" "$PREF/$FILE
 cp "$P/preferences/$NAME" "$PREF/$FILE.new" && mv "$PREF/$FILE.new" "$PREF/$FILE.previous" || fail SAVE_FALLBACK
 sync
 echo MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES
-'''.replace('@HASHES@', hashes)
+'''.replace('@HASHES@', hashes).replace('@CORE_HASH@', hashlib.sha256((root / 'core.so').read_bytes()).hexdigest()).replace('@CORE_CARD_HASH@', hashlib.sha256((root / 'core-turn-cards.so').read_bytes()).hexdigest())
     (root / 'preferences.sh').write_text(script)
