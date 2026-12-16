@@ -28,3 +28,12 @@
   modifications between this installation and rollback.
 - The rescue card uses the known Toolbox SWDL autorun mechanism, with a new MU1427
   recovery script. It has not been exercised on an MU1427 unit.
+
+
+Revision 4 includes an independent, default-off v1.2.0 companion. Enable/remove it
+only through the explicitly labelled v1.2.0 tuning entries and fully reboot. It
+requires the exact published legacy runtime and valid OEM backups; it cannot attach
+to modified cores or the v1.5.4-e suite. Remove and reboot before a full upgrade.
+It advertises a separate display; adapter-side stream 111 forwarding remains
+unverified. Actual legacy cores were exercised locally under QNX with CF/stock
+callback doubles, not a complete factory receiver, physical adapter or car.

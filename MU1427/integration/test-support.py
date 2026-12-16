@@ -25,15 +25,15 @@ def extract(archive, root):
 
 def adapt(root, verifier):
     """Only substitute the native hash helper and update its script hash pins."""
-    original = {n: (root / n).read_bytes() for n in ('control.sh', 'upgrade.sh', 'verify')}
-    old_v, old_u, old_c = (sha(original[n]) for n in ('verify', 'upgrade.sh', 'control.sh'))
-    host = sha(verifier.read_bytes())
-    (root / 'upgrade.sh').write_text(original['upgrade.sh'].decode().replace(old_v, host))
-    new_u = sha((root / 'upgrade.sh').read_bytes())
-    (root / 'control.sh').write_text(original['control.sh'].decode().replace(old_v, host).replace(old_u, new_u))
-    if (root / 'rollback.sh').exists():
-        (root / 'rollback.sh').write_text((root / 'rollback.sh').read_text().replace(old_v, host)
-            .replace(old_u, new_u).replace(old_c, sha((root / 'control.sh').read_bytes())))
+    replacements = {sha((root / 'verify').read_bytes()): sha(verifier.read_bytes())}
+    for name in ('legacy-adapter.sh', 'upgrade.sh', 'control.sh', 'rollback.sh'):
+        f = root / name
+        if f.exists():
+            original = f.read_bytes()
+            text = original.decode()
+            for old, new in replacements.items(): text = text.replace(old, new)
+            f.write_text(text)
+            replacements[sha(original)] = sha(f.read_bytes())
     shutil.copy2(verifier, root / 'verify')
     (root / 'verify').chmod(0o755)
 

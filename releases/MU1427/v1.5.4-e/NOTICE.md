@@ -28,3 +28,10 @@ MU1427/integration. The tests use reference-counted CF and stock-function double
 OEM firmware libc/socket remain private and are not distributed. The design is
 informed by chefranov/mhi2-au37x-carplay issue #25 and the request in this project's
 issue #12. No chefranov binary offsets or adapter firmware are installed.
+
+
+Revision 4's independent MU1427 v1.2.0 companion and controller are GPL-3.0-or-later.
+They reuse the unchanged legacy core's descriptor and stream handling at runtime.
+The legacy firmware/core binaries and OEM firmware are not included in the source
+companion. New source, build recipe, host installer checks and QNX harness are in
+MU1427/integration/legacy* and test-legacy*.

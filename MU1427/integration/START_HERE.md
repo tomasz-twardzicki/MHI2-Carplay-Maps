@@ -11,6 +11,35 @@ projection settings through Toolbox, startup animation and the Toolbox stream te
 It contains no v1.5.5 home-screen tiles and no native wireless receiver.
 Android Auto is outside this build: the v1.5.4 hook uses MU1367-specific offsets.
 
+## Keep v1.2.0 and test only adapter compatibility
+
+**You do not need to upgrade to v1.5.4-e for this test.** This card has a separate,
+default-off companion for the exact published **MU1427 v1.2.0** installation.
+
+1. Extract this card and **update the Toolbox only**. Disconnect the phone/adapter.
+2. Open **MQBCoding → Customization → carplay-maps-vc → CarPlay-Tuning**.
+3. Choose **v1.2.0 adapter compatibility: enable (full reboot)**.
+4. Fully reboot the unit, then reconnect the phone/adapter.
+5. To undo, select **v1.2.0 adapter compatibility: remove (full reboot)** and reboot.
+   The adjacent status entry reports the saved state and a pending reboot.
+
+For this path, use the entries explicitly labelled **v1.2.0**. Do not select
+**Install / upgrade CarPlay v1.5.4-e** or the ordinary **Adapter cluster compatibility**
+setting; those belong to the full v1.5.4-e suite.
+
+The companion preserves the existing core, all three map layouts, JARs, guidance,
+driver, boot script and OEM backups. It changes only the two DIO launcher copies,
+with exact originals saved under `/mnt/app/carplay-mu1427-v120-adapter/`, and adds
+its own small library. Removing it restores both original launchers. It checks the
+complete known legacy baseline and refuses unknown modifications or damaged backups.
+If interrupted, choose the legacy **remove** action before retrying. Keep its saved
+backup directory. Full OEM rollback and the rescue controller also detach it.
+
+Before a later full upgrade, **remove this companion and fully reboot first**.
+Its saved backup directory can remain. No physical adapter/car compatibility is
+claimed: the adapter must still request and carry stream 111. Existing stream 110
+handling is unchanged. Collect diagnostics before rebooting when reporting a test.
+
 ## Before installing
 
 1. Prepare the separate **MU1427 v1.5.4-e rescue SD card** before the first installation.
@@ -110,9 +139,10 @@ markers, and writes only to SD. Raw video/mailbox data, pictures, pairing keys a
 OEM backups are excluded. Missing logs and optional diagnostic tools are tolerated.
 Collect logs before rebooting if reporting a runtime problem.
 
-This is package revision **2** of v1.5.4-e. Update the Toolbox from this revised card
+This is package revision **4** of v1.5.4-e. Update the Toolbox from this revised card
 to refresh the menu scripts. Repeating Install / upgrade on an already installed
-v1.5.4-e refreshes its saved recovery controller; the runtime binaries are unchanged.
+v1.5.4-e refreshes its saved recovery controller. Revision 4 retains every current-suite
+runtime binary from revision 3 and adds the separate legacy companion.
 
 ## Verification limits
 
@@ -152,3 +182,13 @@ local tests. Collect diagnostics to SD for comparison when testing an adapter.
 Restore saved OEM snapshot keeps preferences. FULL ROLLBACK to OEM archives the
 preferences, including this option. Default-off status can be read with the
 existing saved-settings/status action in CarPlay-Tuning.
+
+
+## Revision 4 validation scope
+
+The separate legacy companion passed host ASan/UBSan tests and QNX ARM execution
+with each actual, unchanged published v1.2.0 core, matching MU1427 libc/socket,
+and simulated reference-counted CF and stock property callbacks. Local tests check
+main-display preservation, each cluster safe area, recursion, errors and ownership.
+Installer tests use the published legacy installers in private host fixtures. These
+checks do not execute the full factory receiver or prove adapter video forwarding.

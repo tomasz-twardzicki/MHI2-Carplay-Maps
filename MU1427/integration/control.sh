@@ -101,6 +101,24 @@ if [ "$ACTION" = status ]; then
 fi
 check "$VERIFY" "$H_VERIFY" || fail VERIFIER_HASH
 check "$M/ifs/lsd.jxe" "$H_JXE" || fail EXACT_K3342_MU1427_REQUIRED
+# The independent legacy shim must be detached before a full upgrade. A
+# recover operation may detach it itself before restoring the v1.2.0 snapshot.
+LA=$APP/carplay-mu1427-v120-adapter
+if [ "$ACTION" = install ] || [ "$ACTION" = recover ];then
+ parents "$LA/control" || fail LEGACY_ADAPTER_PATH
+ if [ -e "$LA" ] || [ -L "$LA" ];then
+  LA_STATE=$(cat "$LA/STATE" 2>/dev/null)
+  if [ "$LA_STATE" != removed ];then
+   if [ "$ACTION" = install ];then fail REMOVE_LEGACY_ADAPTER_AND_REBOOT_FIRST;fi
+   check "$P/legacy-adapter.sh" "$H_LEGACY_CONTROLLER" || fail LEGACY_ADAPTER_RECOVERY_HASH
+   LP=$P;[ "$M" != /net/mmx ] || LP=${LP#/net/mmx}
+   native /bin/ksh "$LP/legacy-adapter.sh" legacy-adapter-off "$LP" || fail LEGACY_ADAPTER_RECOVERY
+  fi
+ fi
+ if [ "$ACTION" = install ] && { [ -e "$M/ramdisk/.mu1427-v120-adapter-reboot" ] || [ -L "$M/ramdisk/.mu1427-v120-adapter-reboot" ]; };then
+  fail LEGACY_ADAPTER_FULL_REBOOT_REQUIRED
+ fi
+fi
 if [ "$ACTION" = install ] && absent "$ROOT";then
  check "$P/ident.txt" "$H_IDENT" || fail PAYLOAD_IDENT
  for K in $KEYS;do [ "$K" = config ] && continue;check "$P/$(payload "$K")" "$(expected "$K")" || fail "PAYLOAD_$K";done

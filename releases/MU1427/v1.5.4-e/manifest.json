@@ -171,7 +171,7 @@
   },
   "ident_sha256": "749dfc54b4d0d994e6f91bd3d77344a209efbc57d1adf1490743455a8208f291",
   "support": {
-    "revision": 3,
+    "revision": 4,
     "collector": "Collect diagnostics to SD",
     "collector_output": "Log/cpmap-diag-PID-N/",
     "root_screen": "carplay-maps-vc",
@@ -183,6 +183,9 @@
       "collect",
       "full-rollback",
       "install",
+      "legacy-adapter-off",
+      "legacy-adapter-on",
+      "legacy-adapter-status",
       "prefs-adapter-off",
       "prefs-adapter-on",
       "prefs-animation0",
@@ -275,5 +278,18 @@
       "adaptation": null
     }
   },
-  "archive_sha256": "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024"
+  "legacy_adapter": {
+    "release": "MU1427-v1.2.0",
+    "library_sha256": "f8a6f80864811209fc599265ba03899016a60b9f2862186c8240f68e2153ec0b",
+    "controller_sha256": "f7d6e0c8c3b6e5beb38608a637803ae7a2fb24e8f6f1d224c4036d9b4ed3af0d",
+    "wrapper_sha256": "b311d926b264cd1418a3108502b872296fdbc1e30a38fef83bc81be30042f879",
+    "old_wrapper_sha256": "c7889641338663fc9575834307f6d170a363644a85e5e66bb5b59fa1cfd358fc",
+    "legacy_archive_sha256": "7cdebcf2ab7a37bbcb63d9fc4da58b645a9fac3aa9eee780e561ccdee45c9767",
+    "default_enabled": false,
+    "core_unchanged": true,
+    "layout_source": "existing legacy core /info descriptor"
+  },
+  "repacked_from_sha256": "9abf9f144d3447b1ddd2e662bb5f2de607cc114e2a5986c0ec30a7955625c024",
+  "current_runtime_payloads_unchanged": true,
+  "archive_sha256": "8c101a3cee4e3dbce19d995200baff9c16b4dd5a822d14cba77069a3ee3f2c1c"
 }

@@ -15,6 +15,7 @@ import importlib.util
 from build import BASE_SHA, JXE_SHA, REVISION, sha
 from release import VERSION, ARCHIVE
 from menus import add_support
+from legacy_assets import add as add_legacy_adapter
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -36,6 +37,7 @@ def main():
     for name in ('base', 'build', 'inputs', 'output'):
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--legacy', type=Path, required=True, help='Exact published MU1427 v1.2.0 ZIP')
+    p.add_argument('--legacy-adapter-build',type=Path,required=True)
     a = p.parse_args()
     assert sha(a.base.read_bytes()) == BASE_SHA
     legacy = json.loads((HERE / 'LEGACY.json').read_text())
@@ -158,6 +160,8 @@ def main():
         assert sha(old.read(entry['archive_path'])) == entry['sha256']
         lt += ' ' + key + ') echo ' + entry['sha256'] + ';;\n'
     lt += ' dio-wrapper) echo ' + legacy['runtime']['dio_manager.wrapper.sh'][0] + ';;\n *) return 1;;esac; }\n'
+    legacy_adapter = add_legacy_adapter(root,a.legacy,a.legacy_adapter_build)
+    table += 'H_LEGACY_CONTROLLER=' + legacy_adapter['controller_sha256'] + '\n'
     upgrade = (HERE / 'upgrade.sh').read_text().replace('@TABLE@', table).replace('@LEGACY_TABLE@', lt)
     (root / 'upgrade.sh').write_text(upgrade)
     table += 'H_UPGRADE=' + sha(upgrade.encode()) + '\n'
@@ -209,7 +213,7 @@ exit 1
     manifest = {**bm, 'version': VERSION, 'prerelease': True, 'experimental': True, 'base_feature_version': '1.5.4',
                 'upgrade_from': {'release': legacy['release_tag'], 'archive_sha256': legacy['archive_sha256'], 'passes': 2, 'reboot_between_passes': True},
                 'archive': ARCHIVE, 'entries': entries, 'ident_sha256': sha(ident), 'support': support,
-                'source_directory': 'MU1427/integration', 'android_auto': False,
+                'legacy_adapter':legacy_adapter,'source_directory': 'MU1427/integration', 'android_auto': False,
                 'turn_card_default': False, 'defaults': {'fps': 40, 'idr': 5, 'adapter_cluster_compatibility': False},
                 'installation': 'exact OEM transaction; automatic two-pass migration from published MU1427 v1.2.0',
                 'reused_native_payloads': {k: {'base_path': v[0], 'sha256': entries[k]['sha256'],

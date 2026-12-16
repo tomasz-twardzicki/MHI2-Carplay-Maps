@@ -105,6 +105,10 @@ def main():
     source = (a.build / 'source/MU1367/integration/src/runtime/card-core/source/altscreen_handshake_probe.c').read_text()
     source += (a.build / 'source/MU1367/integration/src/runtime/card-core/source/adapter_display_response.h').read_text()
     late = set(re.findall(r'resolve\(\s*"([A-Za-z0-9_]+)"', source))
+    companion = (Path(__file__).parent / "legacy_adapter.c").read_text()
+    late.update(re.findall(r'dlsym\(RTLD_NEXT,\s*"([A-Za-z0-9_]+)"', companion))
+    # AirPlayCopyServerInfo is intentionally supplied by the unchanged legacy core.
+    assert "AirPlayCopyServerInfo" in late
     assert not late - available, ('missing late-bound core API', sorted(late - available))
     # Inventory comes from these firmware images, never from SDK/emulator additions.
     command_paths = {}

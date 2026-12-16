@@ -40,6 +40,39 @@ Firmware adaptations:
   excluded because its widget template IDs are absent from MU1427's skins.
 - No Android Auto hook, native wireless receiver, v1.5.5 tiles or MU1367 day/night tests.
 
+## Revision 4: keep v1.2.0
+
+The separate default-off v1.2.0 tuning entries install/remove a companion before
+the unchanged legacy core. It gets the cluster descriptor from that core's /info
+response, with a thread-local recursion guard. No fixed layout or new stream
+implementation is introduced. Both DIO launcher copies are backed up and patched;
+core/JAR/driver/boot/OEM backups are unchanged. Fully reboot after enable/remove.
+
+The controller checks the complete published legacy baseline for all three core
+variants, optional guidance/NAI and original backups. Removal can restore launchers
+even if the companion library is damaged. Full upgrade is blocked while attached
+and until reboot after detachment. Recovery/rescue and full rollback detach it.
+
+To reproduce this revision while retaining every current runtime byte:
+
+```sh
+python3 MU1427/integration/build-legacy-adapter.py --toolchain "$QNX" --output "$LEGACY_BUILD"
+python3 MU1427/integration/repack-legacy.py --base "$REVISION3_ZIP" \
+  --legacy "$MU1427_V120_ZIP" --legacy-build "$LEGACY_BUILD" --output "$PACKAGE"
+python3 MU1427/integration/test-legacy-native.py --legacy "$MU1427_V120_ZIP" \
+  --legacy-build "$LEGACY_BUILD" --toolchain "$QNX" --boot-fixture "$QNX_BOOT" \
+  --factory-airplay "$INPUTS/libairplay" --factory-libc "$FW_LIBC" \
+  --factory-socket "$FW_SOCKET" --output "$LEGACY_NATIVE"
+python3 MU1427/integration/test-legacy-install.py \
+  --package "$PACKAGE/CarPlay_Maps_VC_MU1427_791_v1.5.4-e.zip" --base "$REVISION3_ZIP" \
+  --legacy "$MU1427_V120_ZIP" --inputs "$INPUTS" --verifier "$HOST_SHA_VERIFIER" \
+  --rescue "$RESCUE_ZIP" --output "$LEGACY_INSTALL"
+```
+
+The legacy QNX harness uses the actual published cores plus matching MU1427 libc
+and socket libraries. CF and factory callbacks are reference-counted test doubles.
+The host sanitizer harness uses a core double; neither is a physical adapter test.
+
 ## Build and check
 
 Use Python 3.12+ with pyelftools, JDK 8, ASM 9.7, clang, the pinned QNX SDK headers
@@ -53,7 +86,7 @@ python3 MU1427/integration/build.py --base "$BASE154" --published-runtime "$PUBL
   --stock-jar "$STOCK" --java-home "$JDK8" --asm-dir "$ASM" \
   --toolchain "$QNX" --output "$BUILD"
 python3 MU1427/integration/package.py --base "$BASE154" --build "$BUILD" \
-  --inputs "$INPUTS" --legacy "$MU1427_V120_ZIP" --output "$PACKAGE"
+  --inputs "$INPUTS" --legacy "$MU1427_V120_ZIP" --legacy-adapter-build "$LEGACY_BUILD" --output "$PACKAGE"
 python3 MU1427/integration/rescue.py --package "$PACKAGE" --output "$RESCUE"
 python3 MU1427/integration/verify.py --package "$PACKAGE/CarPlay_Maps_VC_MU1427_791_v1.5.4-e.zip" \
   --build "$BUILD" --inputs "$INPUTS" --stock-jar "$STOCK" --java-home "$JDK8" \

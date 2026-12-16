@@ -24,6 +24,14 @@ The port also adapts lane-reply headers and the mirror renderer's library names.
   with projection settings moved to a separate archive on their persistent filesystem.
 - **Recover interrupted installation**, including partial staging files left by power loss.
 
+**Revision 4 adds a separate v1.2.0 adapter compatibility entry.**
+A v1.2.0 user can update Toolbox only, then choose **CarPlay-Tuning → v1.2.0 adapter
+compatibility: enable (full reboot)**. The existing core, layouts, JARs and guidance
+remain unchanged. The adjacent remove action restores both original DIO launchers.
+Both actions require a full reboot. Do not select Install / upgrade for this test.
+Remove the companion and fully reboot before any later full upgrade. All 18 current
+suite runtime files are unchanged from revision 3.
+
 **Revision 3 adds Adapter cluster compatibility in CarPlay-Tuning, off by default.**
 Enable it, then reconnect CarPlay to offer the cluster in the separate display
 property response. Main-screen stream 110 remains separate from cluster stream 111;
@@ -31,7 +39,7 @@ the adapter still needs to carry the secondary stream. It does not add wireless
 hardware or repair adapters that cannot relay cluster video. Disabling restores
 the baseline property response and preserves ordinary wired cluster advertising.
 
-Only the two map cores change; the other 16 native/JAR runtime files are unchanged.
+In revision 3 only the two map cores changed; the other 16 native/JAR runtime files are unchanged.
 Update Toolbox from the new card. Existing v1.5.4-e installations update the known
 core in one Install / upgrade pass, preserving the original snapshot, settings and
 turn-card choice; fully reboot afterwards. The option remains off unless selected.

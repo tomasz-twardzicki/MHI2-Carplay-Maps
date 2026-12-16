@@ -34,6 +34,12 @@ parents "$PREF" && parents "$R" && parents "$ROOT" && parents "$U" && parents "$
 check "$P/verify" "$H_VERIFY" && check "$M/ifs/lsd.jxe" "$H_JXE" || fail FIRMWARE_OR_VERIFIER
 check "$P/control.sh" "$H_CONTROL" && check "$P/upgrade.sh" "$H_UPGRADE" || fail RECOVERY_TOOL_HASH
 UP=$P;[ "$M" != /net/mmx ] || UP=${UP#/net/mmx}
+LA=$APP/carplay-mu1427-v120-adapter
+parents "$LA" || fail LEGACY_ADAPTER_PATH
+if [ -d "$LA" ] && [ "$(cat "$LA/STATE" 2>/dev/null)" != removed ];then
+ check "$P/legacy-adapter.sh" "$H_LEGACY_CONTROLLER" || fail LEGACY_ADAPTER_RECOVERY_HASH
+ native /bin/ksh "$UP/legacy-adapter.sh" legacy-adapter-off "$UP" || fail LEGACY_ADAPTER_RECOVERY
+fi
 if regular "$ROOT/BACKUPS_READY";then
  native /bin/ksh "$UP/control.sh" recover "$UP" || fail SNAPSHOT_RESTORE_FAILED
 elif [ -d "$APP/carplaymaps" ] || [ -d "$U" ];then

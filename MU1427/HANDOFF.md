@@ -88,3 +88,39 @@ Private inputs/builds/receipts are in `/private/tmp/mu1427-v154e-r3/`. Public de
 is `releases/MU1427/v1.5.4-e/`, with START_HERE, source companion, rescue card,
 manifest, checksums and VERIFICATION.json. Pre-release status stays on; Latest
 remains the stable MU1367 release. No MU1367 source/working-tree changes enter it.
+
+
+## Revision 4 — independent v1.2.0 adapter companion
+
+The same pre-release/tag now also supports a user staying on published MU1427
+v1.2.0: update Toolbox only, then CarPlay-Tuning → v1.2.0 adapter compatibility:
+enable/remove/status. Off by default. Enable/remove require a full unit reboot.
+Do not choose full Install / upgrade for this path. All three original layouts,
+cores, JARs, guidance, driver, boot and OEM backup files remain unchanged.
+
+A small separate DSO precedes the unchanged legacy core. It gets that core's own
+111 descriptor via AirPlayCopyServerInfo with a per-thread recursion guard and
+appends it only to an eligible separate displays response. No fixed layout or new
+transport implementation. The two DIO launcher copies are backed up and patched
+atomically under /mnt/app/carplay-mu1427-v120-adapter. Removal restores exact original
+launchers even if the add-on DSO is corrupt. Full upgrade is blocked until remove
+and reboot; OEM rollback and rescue detach it before their legacy recovery.
+
+All 18 current v1.5.4-e runtime binaries remain byte-identical to revision 3.
+Build only the companion with build-legacy-adapter.py, then repack-legacy.py uses
+the pinned revision-3 ZIP. Source rebuilds require --legacy-adapter-build too.
+Private inputs/builds/receipts are /private/tmp/mu1427-v154e-r4.
+
+Validation: 30 host ASan/UBSan cases using a core double; 30 QNX ARM cases over
+all three actual published v1.2.0 core binaries, exact MU1427 libc/socket and
+reference-counted CF/stock callback doubles. 157 host legacy menu/install checks
+cover all layouts × guidance × NAI, unchanged baseline, idempotency, exact restore,
+refusals, both launcher-commit failures, staging failure, interrupted prepared
+state, later upgrade guards, full rollback and rescue. Current-suite host/support/
+upgrade regressions and native export inventory are bound in VERIFICATION.json.
+No physical adapter/car, full factory receiver, factory J9 or factory-shell test.
+
+Main package SHA-256:
+8c101a3cee4e3dbce19d995200baff9c16b4dd5a822d14cba77069a3ee3f2c1c.
+Companion SHA-256:
+f8a6f80864811209fc599265ba03899016a60b9f2862186c8240f68e2153ec0b.

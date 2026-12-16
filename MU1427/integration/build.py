@@ -58,7 +58,7 @@ def main():
         p.add_argument('--' + n, type=Path, required=True)
     p.add_argument('--native-reference', type=Path,
                    help='Reuse linked cores only when freshly compiled object bytes match exactly')
-    p.add_argument('--published-runtime',type=Path,required=True,help='Pinned MU1427 release ZIP (revision 2 or 3); reuse JARs only after comparing every entry')
+    p.add_argument('--published-runtime',type=Path,required=True,help='Pinned MU1427 release ZIP (revision 2, 3 or 4); reuse JARs only after comparing every entry')
     a = p.parse_args()
     assert sha(a.base.read_bytes()) == BASE_SHA
     assert sha(a.jxe.read_bytes()) == JXE_SHA

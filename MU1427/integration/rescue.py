@@ -40,10 +40,14 @@ MU1427_V154_RESTORED_FULL_REBOOT_REQUIRED. Autorun is renamed before recovery,
 so reinsertions do not repeatedly start the operation. To rearm, rename
 _Swdlautorun.txt to Swdlautorun.txt.
 
-This card restores only the verified snapshot from /mnt/app/carplay-mu1427-v154.
+This card restores the verified v1.5.4-e OEM snapshot, or the exact published
+v1.2.0 stack's verified OEM originals through the pinned migration controller.
+Revision 4 first detaches a recognized v1.2.0 adapter companion and restores its
+original DIO launchers. This is full OEM recovery, not just removal of that
+companion; use its Toolbox remove entry to keep the v1.2.0 installation.
 It checks exact K3342 MU1427 firmware and every backup before restoring any.
-It contains no OEM firmware. It cannot repair a missing/damaged snapshot,
-or remove other versions' add-ons. Keep the snapshot on the unit.
+It contains no OEM firmware and cannot repair missing/damaged backups or unknown
+add-ons. Keep every on-unit snapshot and companion backup directory.
 
 The autorun transport follows the existing Toolbox rescue-card mechanism.
 This MU1427 card has host recovery tests but has not been run on an MU1427 unit.
@@ -56,7 +60,7 @@ def build(package, output):
     final = card / 'MU1427Rescue/final'
     final.mkdir(parents=True)
     payload = package / 'sd-card/Custom/carplay_mu1427_v154'
-    for name in ('control.sh', 'verify', 'upgrade.sh'):
+    for name in ('control.sh', 'verify', 'upgrade.sh', 'legacy-adapter.sh'):
         shutil.copy2(payload / name, final / name)
     (final / 'finalScript.sh').write_text(FINAL)
     marker = card / 'MU1427Rescue/marker/mu1427-rescue.txt'
