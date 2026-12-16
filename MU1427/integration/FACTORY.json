@@ -1,0 +1,87 @@
+{
+  "50": {
+    "lsd.jxe": {
+      "size": 52751492,
+      "sha256": "f46290b4a33b98d957170f6207073ad329316902a87cd4c27da4168548ad911a"
+    },
+    "driver": {
+      "size": 739925,
+      "sha256": "0ac13f43d3fb259eee328c272fa1211bb558b6e2cd97c6e38ef38e4e71469d51"
+    },
+    "libairplay": {
+      "size": 857735,
+      "sha256": "34503a9f18799420005d7bd40c3cbf84634c8c9030bb0dcba79d519f0227e949"
+    },
+    "boot": {
+      "size": 16594,
+      "sha256": "a6c994339b796e361fdd9902741ccea8fef7908185b5bdadc568865866d4afda"
+    },
+    "dio": {
+      "size": 649477,
+      "sha256": "f7de87d72b34268178e4b1eab99f96dfc6933561574b89fd55ce85a912cbc37a"
+    },
+    "gal": {
+      "size": 1230465,
+      "sha256": "69ff74dab4797d89c660d725d6e6a38825c7962fca5e6179e7b72d8be54d9e6a"
+    },
+    "iap2.cfg": {
+      "size": 5905,
+      "sha256": "ce05524385ccae1167966d45c52ff60ac0c70fe0f46ac98d77a75f109a6bfa6c"
+    }
+  },
+  "70": {
+    "lsd.jxe": {
+      "size": 52751492,
+      "sha256": "f46290b4a33b98d957170f6207073ad329316902a87cd4c27da4168548ad911a"
+    },
+    "driver": {
+      "size": 739925,
+      "sha256": "0ac13f43d3fb259eee328c272fa1211bb558b6e2cd97c6e38ef38e4e71469d51"
+    },
+    "libairplay": {
+      "size": 857735,
+      "sha256": "34503a9f18799420005d7bd40c3cbf84634c8c9030bb0dcba79d519f0227e949"
+    },
+    "boot": {
+      "size": 16594,
+      "sha256": "a6c994339b796e361fdd9902741ccea8fef7908185b5bdadc568865866d4afda"
+    },
+    "dio": {
+      "size": 649477,
+      "sha256": "f7de87d72b34268178e4b1eab99f96dfc6933561574b89fd55ce85a912cbc37a"
+    },
+    "gal": {
+      "size": 1230465,
+      "sha256": "69ff74dab4797d89c660d725d6e6a38825c7962fca5e6179e7b72d8be54d9e6a"
+    },
+    "iap2.cfg": {
+      "size": 5905,
+      "sha256": "ce05524385ccae1167966d45c52ff60ac0c70fe0f46ac98d77a75f109a6bfa6c"
+    }
+  },
+  "classes": {
+    "de/esolutions/fw/comm/dsi/carplay/impl/DSICarplayProxy.class": "962cfa8c60e82de5e4970f260731e9b67f7927afffbc8d247da79a630434e9c0",
+    "de/vw/mib/asl/internal/androidauto/target/NavigationListener.class": "f3c1e1fd4028a40b9f311de3a39f6cf27817549c50bedb422ca664d3504cf4c6",
+    "de/vw/mib/asl/internal/androidauto/target/RequestHandler.class": "d6d19286c78db69034538759db0df64fc687e40ffb1afb227bbada7eac2811c6",
+    "de/vw/mib/asl/internal/carplay/common/CarPlayModeHandling.class": "bdd278a3e5d24db44acf6763a9d2b937d5cedb3b3d5c97c52f67a789075de6da",
+    "de/vw/mib/asl/internal/carplay/target/HsmTarget.class": "9017646043df87c6f1b6191008d2b7423e522917f6e7f2c4106558b696a59153",
+    "de/vw/mib/asl/internal/kombipictureserver/usecaces/CoverArt.class": "319027dfaa3f39948bb8039a01ad4dbacaba8e9ecde71d91c30bc39ca83d0962",
+    "de/vw/mib/asl/internal/navigation/api/impl/ASLNavigationServices.class": "1ed3cabeeab7c47f1173875807b14bc403e129bd6eb383c07ebb1fc7c00b5b1e",
+    "de/vw/mib/bap/mqbab2/audiosd/functions/CurrentStationHandle.class": "9fbbc62918c60b6e99b43f783f16e6d4170f4323d1c97196be7e71f16aad62e0",
+    "de/vw/mib/bap/mqbab2/audiosd/functions/CurrentStationInfo.class": "875b2132e26b9968847379159dafdc16fd46cb8939cd7e74a544d7c56e405a3e",
+    "de/vw/mib/bap/mqbab2/navsd/functions/DistanceToDestination.class": "ca5388a1cb25b176669d9f9f4c9bcc89562daf100080a1c8768cb5f35409b8c0",
+    "de/vw/mib/bap/mqbab2/navsd/functions/DistanceToNextManeuver.class": "8222aa0d2bd086b15b17942bb935a081c028041c788c785ea11dd3c99cfa9e6d",
+    "de/vw/mib/bap/mqbab2/navsd/functions/LaneGuidance.class": "5bbaf19f7a188da5405ba43fdb54611ca0423348e837a37b7673a1abeb9d8d4f",
+    "de/vw/mib/bap/mqbab2/navsd/functions/ManeuverDescriptor.class": "5c0fb75e1c4532b9665363fdae72414d82242c00fee256f9d2944c750db8ef33",
+    "de/vw/mib/bap/mqbab2/navsd/functions/RGStatus.class": "fa83a46b89b56f6fa98e83a2f7fe9861da161191bc9ae5e878daeb81b58c6573",
+    "de/vw/mib/bap/mqbab2/navsd/functions/TimeToDestination.class": "8d307c132b00d74828562429b10dc3058fbb0f93fb5e53f084e77504905fe8aa",
+    "de/vw/mib/bap/mqbab2/navsd/functions/TurnToInfo.class": "af643e32ede0adaeab7972a2ac33ec7cc3d085d0af422bba3182cc94a9d43878",
+    "de/vw/mib/view/internal/AbstractViewHandler.class": "9bd0d996786badfbb968c1876c86f5ddfdb8e765c3fbc08522c2630e053b6059"
+  },
+  "cover_art_sequence_id": 1480001,
+  "arrival_clock_datapool": [
+    1640,
+    1641,
+    3572
+  ]
+}

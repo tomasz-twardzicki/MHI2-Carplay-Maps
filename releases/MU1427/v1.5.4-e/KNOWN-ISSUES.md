@@ -1,0 +1,20 @@
+# MU1427 v1.5.4-e pre-release limits
+
+- First MU1427 package: no vehicle test. Check normal HMI startup, USB CarPlay, the
+  cluster map and controls, OEM navigation priority, route stop/reconnect, lanes,
+  arrival time, audio/artwork and Toolbox settings before relying on it.
+- Settings use Toolbox. MU1367's on-screen menu references widget IDs absent from
+  MU1427, so its view override is excluded from this first package.
+- v1.5.5 home-screen tiles and the uncommitted MU1367 day/night experiments are excluded.
+  Day/night behavior on recent iOS remains unverified.
+- Android Auto is excluded. Its MU1367 hook offsets do not establish MU1427 compatibility.
+- Default 40 fps / IDR 5 follows v1.5.4. Older MU1427 vehicle testing favored 30 fps.
+- The observe-only security bridge may log a fingerprint mismatch on MU1427 and
+  pass through unchanged, as the original MU1427 release did.
+- The published MU1427 v1.2.0 bundle has a checked two-pass upgrade with a full reboot
+  between passes. Unknown test add-ons and unrelated boot modifications are refused.
+  The new suite's removal restores OEM; the old installation remains archived.
+- Rollback restores the exact pre-install OEM script. Do not install other boot-script
+  modifications between this installation and rollback.
+- The rescue card uses the known Toolbox SWDL autorun mechanism, with a new MU1427
+  recovery script. It has not been exercised on an MU1427 unit.

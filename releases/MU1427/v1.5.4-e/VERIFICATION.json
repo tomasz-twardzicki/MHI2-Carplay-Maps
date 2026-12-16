@@ -1,0 +1,613 @@
+{
+  "passed": true,
+  "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+  "host": {
+    "passed": true,
+    "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+    "abi": {
+      "base": {
+        "installed_classes": 74,
+        "member_references": 8246,
+        "unresolved": 0,
+        "duplicate_classes": 0,
+        "class_major": 46
+      },
+      "tuning": {
+        "installed_classes": 74,
+        "member_references": 8246,
+        "unresolved": 0,
+        "duplicate_classes": 0,
+        "class_major": 46
+      }
+    },
+    "host_behavior": {
+      "TestLive": "{\"factory_integration_assertions\":136}",
+      "TestText": "{\"text_assertions\":41}",
+      "TestCover": "ARTWORK_JAVA_PASS checks=44",
+      "TestLanes": "LANES_PASS checks=719 actual_factory_builder=1 no_maneuver_dependency=1 independent_freshness=1",
+      "TestRoad": "ROAD_NAME_PASS checks=49 actual_factory_stage=1 own_freshness=1 oem_priority=1 bounded_utf8=1",
+      "TestArrow": "ARROW_PROGRESS_PASS checks=16616 actual_factory_stage=1 real_distance=1 route_freshness=1 oem_priority=1",
+      "TestUturn": "UTURN_FACTORY_TRANSPORT_PASS angle_sweep=361 side_branch_cases=5 checks=366\n-180 -> 114\n-170 -> 114\n-169 -> 128\n-90 -> 64\n0 -> 0\n90 -> 192\n169 -> 128\n170 -> 146\n179 -> 146\n180 -> 114",
+      "TestUturnSide": "UTURN_SIDE_PASS checks=44 left_hand_right_uturn=1 right_hand_unchanged=1 signed_unchanged=1 factory=1",
+      "TestReroute": "REROUTE_PASS checks=72 sequence=1,5,0,3,1 counters_held=1 real_stop_clears=1 new_destination_clears=1",
+      "TestRecovery": "RECOVERY_PASS checks=539 strict_validation=1 fresh_after_baseline=1 actual_bridge=1 first_failure_bounded=1 private_captures=0",
+      "TestLaneCanonical": "CANONICAL_LANE_PASS checks=630 real_factory_getArray=1 record_0_1_2_3=1 no_duplicate_primary=1 bounded_retained_evidence=1",
+      "TestLaneWindow": "LANE_WINDOW_PASS checks=52 full_prefetch=1 active_protected=1 explicit_empty=1 bounded_32=1 cancel_clear=1",
+      "TestNormalLanes": "NORMAL_LANE_PASS checks=247 captured_layout=1 factory_type=1 unknown_unspecified=1 real_recommendations=1",
+      "TestQuietHold": "QUIET_HOLD_PASS checks=77 hold_ms=180000 stale_keeps_model=1 message_scoped_rejection=1 actual_bridge=1",
+      "TestSourceName": "SOURCE_NAME_PASS checks=44 apple_aliases_keep_route=1 other_apps_clear=1 destination_clears=1 stop_stops=1 reroute_kept=1",
+      "TestSessions": "SESSION_BOUNDARY_PASS checks=14 atomic_producer_restart=1 old_floor_reset=1 release_evidence=1",
+      "TestPhoneLaneReply": "MU1427_LANE_REPLY_PASS checks=9 independent_reply_headers=1 shared_source_intact=1 oem_intact=1"
+    },
+    "installer": {
+      "status-before": {
+        "passed": true,
+        "output": "MU1427_V154_NOT_INSTALLED"
+      },
+      "install": {
+        "passed": true,
+        "output": "MU1427_RELEASE_1_5_4_E_INSTALLED_FULL_REBOOT_REQUIRED"
+      },
+      "repeat": {
+        "passed": true,
+        "output": "MU1427_V154_ALREADY_INSTALLED"
+      },
+      "cards-on": {
+        "passed": true,
+        "output": "MU1427_V154_CARD_MODE_CHANGED_FULL_REBOOT_REQUIRED"
+      },
+      "repeat-cards": {
+        "passed": true,
+        "output": "MU1427_V154_ALREADY_INSTALLED"
+      },
+      "cards-off": {
+        "passed": true,
+        "output": "MU1427_V154_CARD_MODE_CHANGED_FULL_REBOOT_REQUIRED"
+      },
+      "remove": {
+        "passed": true,
+        "output": "MU1427_V154_RESTORED_FULL_REBOOT_REQUIRED"
+      },
+      "recover-again": {
+        "passed": true,
+        "output": "MU1427_V154_RESTORED_FULL_REBOOT_REQUIRED"
+      },
+      "wrong-firmware": {
+        "passed": true,
+        "output": "MU1427_V154_FAIL=EXACT_K3342_MU1427_REQUIRED"
+      },
+      "changed-driver": {
+        "passed": true,
+        "output": ""
+      },
+      "changed-config": {
+        "passed": true,
+        "output": ""
+      },
+      "changed-boot": {
+        "passed": true,
+        "output": ""
+      },
+      "changed-dio": {
+        "passed": true,
+        "output": ""
+      },
+      "old-map-install": {
+        "passed": true,
+        "output": "MU1427_UPGRADE_FAIL=UNKNOWN_PREVIOUS_PROFILE_OR_VERSION"
+      },
+      "lock": {
+        "passed": true,
+        "output": "MU1427_V154_FAIL=INSTALL_LOCK_BUSY"
+      },
+      "symlink-root": {
+        "passed": true,
+        "output": "MU1427_V154_FAIL=SYMLINK_PARENT"
+      },
+      "old-jar": {
+        "passed": true,
+        "output": "MU1427_V154_FAIL=REMOVE_OLD_HMI_ADDON_AND_REBOOT_FIRST"
+      },
+      "payload-corruption": {
+        "passed": true,
+        "output": "MU1427_V154_FAIL=PAYLOAD_core"
+      },
+      "automatic-rollback-after-write": {
+        "passed": true,
+        "output": "MU1427_V154_FAIL=COMMIT_PAYLOAD\nMU1427_V154_RESTORED_FULL_REBOOT_REQUIRED"
+      },
+      "backup-test-install": {
+        "passed": true,
+        "output": "MU1427_RELEASE_1_5_4_E_INSTALLED_FULL_REBOOT_REQUIRED"
+      },
+      "damaged-backup-refusal": {
+        "passed": true,
+        "output": "MU1427_V154_FAIL=RESTORE_FAILED_KEEP_SNAPSHOT"
+      },
+      "rescue-test-install": {
+        "passed": true,
+        "output": "MU1427_RELEASE_1_5_4_E_INSTALLED_FULL_REBOOT_REQUIRED"
+      }
+    },
+    "toolbox_settings": {
+      "prefs-map": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=1 mirror=0 information=0 stream=1 layout=0 animation=1"
+      },
+      "prefs-mirror": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=1 information=0 stream=1 layout=0 animation=1"
+      },
+      "prefs-oem": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=0 stream=1 layout=0 animation=1"
+      },
+      "prefs-info-all": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=0 stream=1 layout=0 animation=1"
+      },
+      "prefs-info-nav": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=2 stream=1 layout=0 animation=1"
+      },
+      "prefs-info-music": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=1 stream=1 layout=0 animation=1"
+      },
+      "prefs-info-off": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=0 animation=1"
+      },
+      "prefs-fps25": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=4 layout=0 animation=1"
+      },
+      "prefs-fps30": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=2 layout=0 animation=1"
+      },
+      "prefs-fps40": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=0 animation=1"
+      },
+      "prefs-layout0": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=0 animation=1"
+      },
+      "prefs-layout1": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=1 animation=1"
+      },
+      "prefs-layout2": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=2 animation=1"
+      },
+      "prefs-layout3": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=1"
+      },
+      "prefs-animation0": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=0"
+      },
+      "prefs-animation1": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=1"
+      },
+      "prefs-animation2": {
+        "passed": true,
+        "output": "MU1427_PREFS_SAVED_RECONNECT_PHONE_FOR_STREAM_CHANGES",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=2"
+      },
+      "prefs-show": {
+        "passed": true,
+        "output": "settings.state\nformat=3\nvc_map_mask=0\nvc_mirror_mask=0\ncarplay_information=3\ngeneration=1\ncrc32=8773239f\ndisplay.state\nformat=1\nstream=1\nlayout=3\ngeneration=1\ncrc32=6fd302ec\nanimation.state\nformat=1\nmode=2\ngeneration=1\ncrc32=744ccbf1",
+        "runtime_store": "PREFERENCES_READ_PASS map=0 mirror=0 information=3 stream=1 layout=3 animation=2"
+      }
+    },
+    "rescue": {
+      "passed": true,
+      "archive_sha256": "0fcfe30605e10c02a00b7ab51687e4d36abf67e16423aa0ec2dbbdb188812a93",
+      "host_snapshot_recovery": true,
+      "swdl_hashes_checked": true,
+      "autorun_on_vehicle_tested": false
+    },
+    "host_verifier_substitution": true,
+    "factory_shell_emulated": false,
+    "factory_j9_emulated": false,
+    "vehicle_tested": false
+  },
+  "native": {
+    "passed": true,
+    "firmware": "K3342 MU1427",
+    "payloads": {
+      "rgi-observer": {
+        "sha256": "3dc291619a06f2894dc1258135586431693078d9b3bc254fe78ca0bf71555073",
+        "needed": [
+          "libc.so.3"
+        ],
+        "strong_imports": 42,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "cpvc-mirror-canvas": {
+        "sha256": "3762d570f21c86b5422f8b93fffd21e387e5ac1ec7e156f4a3e8f8fd19a36c5c",
+        "needed": [
+          "libEGL.so",
+          "libGLESv2.so",
+          "libsocket.so.3",
+          "libc.so.3"
+        ],
+        "strong_imports": 119,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "verify": {
+        "sha256": "0512b28bd589336fe8a32f8e514f90b2646e2117064454160a660daff48f9a7a",
+        "needed": [
+          "libc.so.3"
+        ],
+        "strong_imports": 16,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "artwork-fetch": {
+        "sha256": "1741916018b9f77bbf6692f035e04457529c46f8d9e3fae6219be3b89904ce5b",
+        "needed": [
+          "libz.so.2",
+          "libc.so.3"
+        ],
+        "strong_imports": 39,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "core-turn-cards.so": {
+        "sha256": "dff4a74ef20eb00a51e8830efff8680bbe3b2984edd171c5c09579eb99707420",
+        "needed": [
+          "libsocket.so.3",
+          "libc.so.3"
+        ],
+        "strong_imports": 58,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "libcpvc-mirror-tap.so": {
+        "sha256": "647f3dbdd51245e16785c2ddc46afc2158fc2c06292f9d1e9e4077b17de0c69c",
+        "needed": [],
+        "strong_imports": 37,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "libcarplay-security-bridge.so": {
+        "sha256": "1cef6a3906ae781710a939246eea6c84b40545c04bdd0fd3b0871f195c7808e9",
+        "needed": [
+          "libc.so.3"
+        ],
+        "strong_imports": 15,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "altscreen-most-bridge": {
+        "sha256": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f",
+        "needed": [
+          "libsocket.so.3",
+          "libc.so.3"
+        ],
+        "strong_imports": 59,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "carplay-cluster-supervisor": {
+        "sha256": "350f617c5618046cef806d38c66a422fe5ac7d34ded50b70393d72f8582c4794",
+        "needed": [
+          "libsocket.so.3",
+          "libc.so.3"
+        ],
+        "strong_imports": 55,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "libcpvc-dmdt-query.so": {
+        "sha256": "9b72ea95c21a9ad2170a0b855a4c691f3b2629c590b85b0e85f7fd177236f729",
+        "needed": [],
+        "strong_imports": 3,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "core.so": {
+        "sha256": "9e8e8984697aa9646b4d21564bb826ec454e961f597dcc68421d6809dbb1982e",
+        "needed": [
+          "libsocket.so.3",
+          "libc.so.3"
+        ],
+        "strong_imports": 58,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [],
+        "matching_firmware_exports": true
+      },
+      "ipod-drvr-iap2.so": {
+        "sha256": "8ab740a0b091eb3c0dccd8b2fd919b8a84d3e5f89d59cec9da6e29e67cbea772",
+        "needed": [
+          "libstrm.so.1",
+          "libpps.so.1",
+          "libc.so.3"
+        ],
+        "strong_imports": 91,
+        "unresolved_new_imports": [],
+        "inherited_factory_host_symbols": [
+          "hid_remote_voldown",
+          "hid_remote_volup"
+        ],
+        "matching_firmware_exports": false
+      }
+    },
+    "late_bound_core_symbols": [
+      "AES_CTR_Final",
+      "AES_CTR_Init",
+      "AES_CTR_Update",
+      "AirPlayCopyServerInfo",
+      "AirPlayReceiverSessionScreen_UpdateState",
+      "AirPlayReceiverSessionSendCommand",
+      "AirPlayReceiverSessionSetup",
+      "AirPlayReceiverSessionStart",
+      "AirPlayReceiverSessionTearDown",
+      "AirPlay_DeriveAESKeySHA512ForScreen",
+      "CFArrayAppendValue",
+      "CFArrayCreateMutable",
+      "CFArrayCreateMutableCopy",
+      "CFArrayGetCount",
+      "CFArrayGetValueAtIndex",
+      "CFDataCreate",
+      "CFDictionaryCreateMutable",
+      "CFDictionaryGetInt64",
+      "CFDictionaryGetValue",
+      "CFDictionarySetCString",
+      "CFDictionarySetInt64",
+      "CFDictionarySetValue",
+      "CFNumberCreateInt64",
+      "CFRelease",
+      "CFRetain",
+      "CFStringCreateWithCString",
+      "HIDDeviceCreateVirtual",
+      "HIDDevicePostReport",
+      "HIDRegisterDevice",
+      "kCFLArrayCallBacksCFLTypes",
+      "kCFLDictionaryKeyCallBacksCFLTypes",
+      "kCFLDictionaryValueCallBacksCFLTypes"
+    ],
+    "factory_commands": {
+      "ksh": [
+        "bin/ksh"
+      ],
+      "awk": [
+        "armle/usr/bin/awk"
+      ],
+      "cat": [
+        "bin/cat"
+      ],
+      "cp": [
+        "bin/cp"
+      ],
+      "mv": [
+        "bin/mv"
+      ],
+      "rm": [
+        "bin/rm"
+      ],
+      "mkdir": [
+        "bin/mkdir"
+      ],
+      "chmod": [
+        "bin/chmod"
+      ],
+      "sync": [
+        "bin/sync"
+      ],
+      "mount": [
+        "bin/mount"
+      ],
+      "on": [
+        "bin/on"
+      ],
+      "touch": [
+        "bin/touch"
+      ]
+    },
+    "scope": "ELF format and firmware export/command availability; not execution",
+    "factory_shell_emulated": false,
+    "vehicle_tested": false
+  },
+  "upgrade": {
+    "passed": true,
+    "legacy_archive_sha256": "7cdebcf2ab7a37bbcb63d9fc4da58b645a9fac3aa9eee780e561ccdee45c9767",
+    "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2",
+    "cases": {
+      "default-rg0-nai0": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "default-rg0-nai1": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "default-rg1-nai0": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "default-rg1-nai1": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "wide-card-rg0-nai0": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "wide-card-rg0-nai1": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "wide-card-rg1-nai0": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "wide-card-rg1-nai1": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "no-card-rg0-nai0": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "no-card-rg0-nai1": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "no-card-rg1-nai0": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "no-card-rg1-nai1": {
+        "passed": true,
+        "old_installer_executed": true,
+        "same_boot_refused": true,
+        "upgrade_and_repeat": true,
+        "oem_restore": true,
+        "legacy_snapshot_preserved": true
+      },
+      "unknown-core": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "bad-driver-backup": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "bad-dio-backup": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "modified-jar": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "modified-controller": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "modified-boot": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "unknown-nai": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "symlink-backup": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "lock": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "corrupt-new-payload": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "symlink-nai-backup": {
+        "passed": true,
+        "refused_before_persistent_writes": true
+      },
+      "interrupted-restore-and-resume": {
+        "passed": true
+      },
+      "rescue-interrupted-upgrade": {
+        "passed": true
+      },
+      "recover-completed-oem-transition": {
+        "passed": true
+      }
+    },
+    "rescue": {
+      "archive_sha256": "0fcfe30605e10c02a00b7ab51687e4d36abf67e16423aa0ec2dbbdb188812a93",
+      "interrupted_upgrade_recovered": true
+    },
+    "scope": "host fixtures installed with the exact published v1.2.0 scripts and payloads; hash helper substituted; reboot modeled by fresh RAM",
+    "vehicle_tested": false
+  },
+  "qnx_factory_j9_tested": false,
+  "qnx_factory_shell_tested": false,
+  "vehicle_tested": false,
+  "native_check_note": "Factory export inventory uses hardware 50; exact HMI, driver, AirPlay, config, DIO and boot fingerprints match hardware 70.",
+  "source_revision": "97bcb0434bff804fadf7910deadf7364d2a63273"
+}

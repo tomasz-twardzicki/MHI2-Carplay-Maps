@@ -1,0 +1,67 @@
+{
+  "release_tag": "MU1427-v1.2.0",
+  "archive_name": "CarPlay_Maps_VC_MU1427_Native_Guidance_v1.0.0.zip",
+  "archive_sha256": "7cdebcf2ab7a37bbcb63d9fc4da58b645a9fac3aa9eee780e561ccdee45c9767",
+  "runtime": {
+    "core.so": [
+      "173eac547add7353eb30af53bc5e9514f0f0d09175ac6b4256a53c90a493e2d0",
+      "644fd17a46dcf4d23e99cc307d091b7e8c7a08f95edeb858e0f3ad0a2e17304c",
+      "e8cc5019eada4be3365e59d3e8105518849e5b34bfe66276a8a7fdaa88da2d76"
+    ],
+    "dio_manager.wrapper.sh": [
+      "c7889641338663fc9575834307f6d170a363644a85e5e66bb5b59fa1cfd358fc"
+    ],
+    "altscreen-most-bridge": [
+      "c846e505da704f101815a4658f1b815930d0b6f779d435349b864ef96056c8f3"
+    ],
+    "carplay-cluster-supervisor": [
+      "cdc2f9c64eae15ecfc57eafcd497a9a19582d04c7068b0a48e0b84c5d6546b24"
+    ],
+    "libcarplay-security-bridge.so": [
+      "1cef6a3906ae781710a939246eea6c84b40545c04bdd0fd3b0871f195c7808e9"
+    ],
+    "security_bridge/carplay-pairing-helper": [
+      "ffb7d4df6d1e262f175276d43c8c5de7d54a63701dc3adc91d7e1b70ef7f44f7"
+    ],
+    "security_bridge/libCarPlayPairingCore.so": [
+      "90c348f99abcc54b5a486c8394d9a5cf0f484a4b68d91b222ffa6e96cc6e3b0d"
+    ]
+  },
+  "files": {
+    "controls": {
+      "archive_path": "Custom/carplay_maps_vc/payload/common/CarPlayClusterControls.jar",
+      "sha256": "c8ceaad026c2efa20ec190260cb0ba7c982ccf7f1b3754c31c1930fa461ac032"
+    },
+    "nai": {
+      "archive_path": "Modifications/Lsd/MU1427/NavActiveIgnore.jar",
+      "sha256": "d8fe639cc40e7772cd2f3fc69f00cddcb0cadbb0af7e9b6f5a0f836651628e01"
+    },
+    "guidance": {
+      "archive_path": "Custom/carplay_native_guidance/CarPlayRouteGuidanceD1.jar",
+      "sha256": "51896241ff916bcd1546b8630081b3c5303635fe4f6f47a816a81a08ce937822"
+    },
+    "reader": {
+      "archive_path": "Custom/carplay_native_guidance/rgi-observer",
+      "sha256": "b683cef78828bfab2b8cdf43e4ea82e5d7c16d0d47730936d936e82af6ee08ac"
+    },
+    "controller": {
+      "archive_path": "Toolbox/scripts/cpmap_guidance.sh",
+      "sha256": "70fae30ced80316be117bc6bba0985e359a886f1fb495d5f063291f95a888097"
+    },
+    "driver-controller": {
+      "archive_path": "Custom/carplay_native_guidance/driver-control.sh",
+      "sha256": "a250bee902c84a8d0050bcf52d58a8b0947a141d3f43ccff2bfa1f3ac7d6fcdc"
+    },
+    "b4-driver": {
+      "archive_path": "Custom/carplay_native_guidance/driver/ipod-drvr-iap2.so",
+      "sha256": "3760797aed4886a6c4480e3a8de79be427a3d8587450a56c424721306ca15d8b"
+    },
+    "b4-config": {
+      "archive_path": "Custom/carplay_native_guidance/driver/iap2.cfg",
+      "sha256": "67b867db8eb05e0dd20645727d3216ff18b86be75d21c9fb89a92dffbcafc9f7"
+    }
+  },
+  "video_version": "V7.2.2-PLAINTEXT-TOOLBOX-1-MU1427",
+  "guidance_version": "MU1427-native-guidance-1.0.0-51896241",
+  "driver_version": "MU1427-iAP2-RGI-B4-3760797a"
+}

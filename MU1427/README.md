@@ -1,5 +1,11 @@
 # MU1427 standalone profiles
 
+New pre-release: [MU1427 / 791 v1.5.4-e](../releases/MU1427/v1.5.4-e/README.md).
+It uses wired v1.5.4, excludes v1.5.5 home-screen tiles and Android Auto, and exposes
+settings through Toolbox, with a two-pass upgrade from the published v1.2.0 bundle.
+Follow its installation guide; the older profiles below
+describe the earlier vehicle-tested baseline.
+
 Firmware: `MHI2_ER_VWG11_K3342_MU1427` (HMI H28.28.210, framework 5.41.10.SR5 MIB2CLU6).
 Exact firmware identity: `/ifs/lsd.jxe` = **52,751,492 bytes** (identical on hardware variants 50 and 70).
 

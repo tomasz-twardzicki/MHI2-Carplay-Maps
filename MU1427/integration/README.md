@@ -1,0 +1,61 @@
+# MU1427 / 791 v1.5.4-e CarPlay pre-release
+
+First-car-test package for exact K3342 MU1427. [Installation and recovery](START_HERE.md).
+The immutable MU1367 v1.5.4 source and ZIP are the inputs; concurrent MU1367 day/night
+and v1.5.5 home-screen work is excluded. No publication or vehicle validation is implied.
+
+Firmware adaptations:
+
+- AirPlay AES session key at `0x1c0`, in both map-only and turn-card cores.
+- Guidance, audio/artwork and navigation-active adapters rebuilt against MU1427 classes.
+  The original five-argument CarPlay constructor and 3010002/3110002 property IDs remain.
+- MU1427's lane-request handler shares source records without rebinding their header.
+  Phone-owned replies get bounded independent copies with the requested record header.
+  The source array, HUD replies and OEM output remain separate; regression checks cover all four records.
+- The mirror renderer's two DT_NEEDED names use the unversioned EGL/GLES libraries in MU1427's IFS.
+- The matched iAP2 driver retains its patched executable content; only the 20 non-loaded
+  build-metadata bytes change back to MU1427's originals.
+- A single snapshot transaction replaces the older layer stack. Published MU1427 v1.2.0
+  has a pinned two-pass migration: preserve/restore, reboot, then install. Unknown old
+  payloads and damaged OEM backups are refused before persistent writes.
+- Settings use Toolbox and the native v1.5.4 CRC schemas. MU1367's view override is
+  excluded because its widget template IDs are absent from MU1427's skins.
+- No Android Auto hook, native wireless receiver, v1.5.5 tiles or MU1367 day/night tests.
+
+## Build and check
+
+Use Python 3.12+ with pyelftools, JDK 8, ASM 9.7, clang, the pinned QNX SDK headers
+and the local `cpmap-qnx65-sdp` Docker image. Set the paths below to private inputs
+outside the repository. `STOCK` must be converted from the exact JXE pinned in
+`FACTORY.json`; the class hashes also gate conversion output. The supplied SWDL
+package can be read with `MU1367/port/firmware.py`; do not mount or modify it.
+
+```sh
+python3 MU1427/integration/build.py --base "$BASE154" --jxe "$JXE" \
+  --stock-jar "$STOCK" --java-home "$JDK8" --asm-dir "$ASM" \
+  --toolchain "$QNX" --output "$BUILD"
+python3 MU1427/integration/package.py --base "$BASE154" --build "$BUILD" \
+  --inputs "$INPUTS" --legacy "$MU1427_V120_ZIP" --output "$PACKAGE"
+python3 MU1427/integration/rescue.py --package "$PACKAGE" --output "$RESCUE"
+python3 MU1427/integration/verify.py --package "$PACKAGE/CarPlay_Maps_VC_MU1427_791_v1.5.4-e.zip" \
+  --build "$BUILD" --inputs "$INPUTS" --stock-jar "$STOCK" --java-home "$JDK8" \
+  --asm-dir "$ASM" --verifier "$HOST_SHA_VERIFIER" --output "$HOST_RESULTS"
+python3 MU1427/integration/check-native.py --firmware "$FW1427" \
+  --package "$PACKAGE" --build "$BUILD" --output "$NATIVE_RESULTS"
+python3 MU1427/integration/test-upgrade.py --legacy "$MU1427_V120_ZIP" \
+  --package "$PACKAGE/CarPlay_Maps_VC_MU1427_791_v1.5.4-e.zip" \
+  --inputs "$INPUTS" --verifier "$HOST_SHA_VERIFIER" --output "$UPGRADE_RESULTS"
+```
+
+`INPUTS` holds `lsd.jxe`, `driver`, `libairplay`, `boot`, `dio`, `gal`, `iap2.cfg`;
+the complete original fingerprints for both hardware variants are in `FACTORY.json`.
+The host SHA verifier implements the same file/hash CLI as `MU1367/port/verify.c`.
+The host installer checks explicitly substitute it for the ARM executable.
+
+`--native-reference` optionally reuses previously linked cores, only when freshly
+compiled object bytes and the reference ELF hashes match `native-manifest.json`.
+It is useful when the build VM is unavailable; it never substitutes a differently compiled core.
+
+Host behavior, linkage, ELF/firmware checks, QNX execution and a car test are distinct
+results. The release's `VERIFICATION.json` records which actually ran on that ZIP.
+Keep OEM files, converted factory classes and test filesystem snapshots private.

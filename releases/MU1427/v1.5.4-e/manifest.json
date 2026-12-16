@@ -1,0 +1,205 @@
+{
+  "version": "1.5.4-e",
+  "firmware": "MU1427 K3342",
+  "source_revision": "97bcb0434bff804fadf7910deadf7364d2a63273",
+  "base_archive_sha256": "c56fa5187ad11895d29ac5c61ae9b29a963bf4b1fc552ea14fe06f23e4e48ba0",
+  "jxe_sha256": "f46290b4a33b98d957170f6207073ad329316902a87cd4c27da4168548ad911a",
+  "aes_session_key_offset": 448,
+  "home_tiles": false,
+  "settings_interface": "Toolbox; no HMI view override",
+  "files": {
+    "CarPlayClusterControls.jar": "4ce3ff15db751a17a05bf31d4d4e024e29e7ab1c3b574d8675077ccc35e1c775",
+    "CarPlayMU1427NavIgnore.jar": "2f7a7fa168b9139430fdb3e61edc4139b83780f27470dde018d7a94134e34a06",
+    "CarPlayMU1427Audio.jar": "4d0618d1645f8349917e2983f9308016ef1dee8a8c5a49bc6d673f33f46fb29a",
+    "CarPlayMU1427Guidance.jar": "c73f6e1538cf023cc7c47adc7d67934d9da623c33a2f1802cb223889b28b4da8",
+    "tuning/VCMenu.jar": "b9477bda58a352c1caf2c2c6e01f71fe0930bdad0aeff7a908e32a7c37879416",
+    "tuning/core.so": "dff4a74ef20eb00a51e8830efff8680bbe3b2984edd171c5c09579eb99707420",
+    "base/VCMenu.jar": "c69da19727018160452f1eea010dfc8d537a412638d835fae6e6deb6cae9ac2b",
+    "base/core.so": "9e8e8984697aa9646b4d21564bb826ec454e961f597dcc68421d6809dbb1982e",
+    "base/src/vc-menu/baseline/VW-Controls-v1.2.2.jar": "c8ceaad026c2efa20ec190260cb0ba7c982ccf7f1b3754c31c1930fa461ac032",
+    "base/src/vc-menu/baseline/Skoda-Controls-v1.2.2.jar": "8bd1c88f6e00df44a8aca8302ac1e0f2a49ef0679788b07fbbccfa1f014970ac",
+    "tuning/src/vc-menu/baseline/VW-Controls-v1.2.2.jar": "c8ceaad026c2efa20ec190260cb0ba7c982ccf7f1b3754c31c1930fa461ac032",
+    "tuning/src/vc-menu/baseline/Skoda-Controls-v1.2.2.jar": "8bd1c88f6e00df44a8aca8302ac1e0f2a49ef0679788b07fbbccfa1f014970ac"
+  },
+  "vehicle_tested": false,
+  "prerelease": true,
+  "experimental": true,
+  "base_feature_version": "1.5.4",
+  "upgrade_from": {
+    "release": "MU1427-v1.2.0",
+    "archive_sha256": "7cdebcf2ab7a37bbcb63d9fc4da58b645a9fac3aa9eee780e561ccdee45c9767",
+    "passes": 2,
+    "reboot_between_passes": true
+  },
+  "archive": "CarPlay_Maps_VC_MU1427_791_v1.5.4-e.zip",
+  "entries": {
+    "guidance": {
+      "payload": "CarPlayMU1427Guidance.jar",
+      "destination": "eso/hmi/lsd/jars/CarPlayMU1427Guidance.jar",
+      "mode": "644",
+      "sha256": "c73f6e1538cf023cc7c47adc7d67934d9da623c33a2f1802cb223889b28b4da8"
+    },
+    "audio": {
+      "payload": "CarPlayMU1427Audio.jar",
+      "destination": "eso/hmi/lsd/jars/CarPlayMU1427Audio.jar",
+      "mode": "644",
+      "sha256": "4d0618d1645f8349917e2983f9308016ef1dee8a8c5a49bc6d673f33f46fb29a"
+    },
+    "navignore": {
+      "payload": "CarPlayMU1427NavIgnore.jar",
+      "destination": "eso/hmi/lsd/jars/CarPlayMU1427NavIgnore.jar",
+      "mode": "644",
+      "sha256": "2f7a7fa168b9139430fdb3e61edc4139b83780f27470dde018d7a94134e34a06"
+    },
+    "controls": {
+      "payload": "CarPlayClusterControls.jar",
+      "destination": "eso/hmi/lsd/jars/CarPlayClusterControls.jar",
+      "mode": "644",
+      "sha256": "4ce3ff15db751a17a05bf31d4d4e024e29e7ab1c3b574d8675077ccc35e1c775"
+    },
+    "menu": {
+      "payload": "VCMenu.jar",
+      "destination": "eso/hmi/lsd/jars/VCMenu.jar",
+      "mode": "644",
+      "sha256": "c69da19727018160452f1eea010dfc8d537a412638d835fae6e6deb6cae9ac2b"
+    },
+    "core": {
+      "payload": "core.so",
+      "destination": "carplaymaps/core.so",
+      "mode": "644",
+      "sha256": "9e8e8984697aa9646b4d21564bb826ec454e961f597dcc68421d6809dbb1982e"
+    },
+    "driver": {
+      "payload": "ipod-drvr-iap2.so",
+      "destination": "armle/lib/dll/ipod-drvr-iap2.so",
+      "mode": "644",
+      "sha256": "8ab740a0b091eb3c0dccd8b2fd919b8a84d3e5f89d59cec9da6e29e67cbea772"
+    },
+    "config": {
+      "payload": "config.new",
+      "destination": "",
+      "mode": "644",
+      "sha256": "ccd2052edf4388225e4ed6844cf37b61be9c1cbaa2c90724498048aabf4b9a8f"
+    },
+    "bridge": {
+      "payload": "altscreen-most-bridge",
+      "destination": "carplaymaps/altscreen-most-bridge",
+      "mode": "755",
+      "sha256": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f"
+    },
+    "supervisor": {
+      "payload": "carplay-cluster-supervisor",
+      "destination": "carplaymaps/carplay-cluster-supervisor",
+      "mode": "755",
+      "sha256": "350f617c5618046cef806d38c66a422fe5ac7d34ded50b70393d72f8582c4794"
+    },
+    "canvas": {
+      "payload": "cpvc-mirror-canvas",
+      "destination": "carplaymaps/cpvc-mirror-canvas",
+      "mode": "755",
+      "sha256": "3762d570f21c86b5422f8b93fffd21e387e5ac1ec7e156f4a3e8f8fd19a36c5c"
+    },
+    "query": {
+      "payload": "libcpvc-dmdt-query.so",
+      "destination": "carplaymaps/libcpvc-dmdt-query.so",
+      "mode": "644",
+      "sha256": "9b72ea95c21a9ad2170a0b855a4c691f3b2629c590b85b0e85f7fd177236f729"
+    },
+    "tap": {
+      "payload": "libcpvc-mirror-tap.so",
+      "destination": "carplaymaps/libcpvc-mirror-tap.so",
+      "mode": "644",
+      "sha256": "647f3dbdd51245e16785c2ddc46afc2158fc2c06292f9d1e9e4077b17de0c69c"
+    },
+    "security": {
+      "payload": "libcarplay-security-bridge.so",
+      "destination": "carplaymaps/libcarplay-security-bridge.so",
+      "mode": "644",
+      "sha256": "1cef6a3906ae781710a939246eea6c84b40545c04bdd0fd3b0871f195c7808e9"
+    },
+    "reader": {
+      "payload": "rgi-observer",
+      "destination": "carplay-mu1427-v154/rgi-observer",
+      "mode": "755",
+      "sha256": "3dc291619a06f2894dc1258135586431693078d9b3bc254fe78ca0bf71555073"
+    },
+    "fetch": {
+      "payload": "artwork-fetch",
+      "destination": "carplay-mu1427-v154/artwork-fetch",
+      "mode": "755",
+      "sha256": "1741916018b9f77bbf6692f035e04457529c46f8d9e3fae6219be3b89904ce5b"
+    },
+    "dio": {
+      "payload": "dio_manager.wrapper.sh",
+      "destination": "eso/bin/apps/dio_manager",
+      "mode": "755",
+      "sha256": "612a17be30ff241a41c67628370c9f0fa66ae554ea702b198b71a83c45327134"
+    },
+    "profile": {
+      "payload": "PROFILE",
+      "destination": "carplaymaps/PROFILE",
+      "mode": "644",
+      "sha256": "3ca81e90f6323b5efda1c14b7fe2a38b08e96b778318a16b3e35c1cc552919b5"
+    }
+  },
+  "ident_sha256": "749dfc54b4d0d994e6f91bd3d77344a209efbc57d1adf1490743455a8208f291",
+  "source_directory": "MU1427/integration",
+  "android_auto": false,
+  "turn_card_default": false,
+  "defaults": {
+    "fps": 40,
+    "idr": 5
+  },
+  "installation": "exact OEM transaction; automatic two-pass migration from published MU1427 v1.2.0",
+  "reused_native_payloads": {
+    "bridge": {
+      "base_path": "Custom/carplay_mu1367_guidance_v3/6/altscreen-most-bridge",
+      "sha256": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f",
+      "base_sha256": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f",
+      "adaptation": null
+    },
+    "supervisor": {
+      "base_path": "Custom/carplay_mu1367_settings/carplay-cluster-supervisor",
+      "sha256": "350f617c5618046cef806d38c66a422fe5ac7d34ded50b70393d72f8582c4794",
+      "base_sha256": "350f617c5618046cef806d38c66a422fe5ac7d34ded50b70393d72f8582c4794",
+      "adaptation": null
+    },
+    "canvas": {
+      "base_path": "Custom/carplay_mu1367_settings/cpvc-mirror-canvas-791",
+      "sha256": "3762d570f21c86b5422f8b93fffd21e387e5ac1ec7e156f4a3e8f8fd19a36c5c",
+      "base_sha256": "618b6bda53a2ee635be594734874dc5d20b2d92505ae24027b0876d33e75abc0",
+      "adaptation": "MU1427 unversioned EGL/GLES DT_NEEDED names"
+    },
+    "query": {
+      "base_path": "Custom/carplay_mu1367_settings/libcpvc-dmdt-query.so",
+      "sha256": "9b72ea95c21a9ad2170a0b855a4c691f3b2629c590b85b0e85f7fd177236f729",
+      "base_sha256": "9b72ea95c21a9ad2170a0b855a4c691f3b2629c590b85b0e85f7fd177236f729",
+      "adaptation": null
+    },
+    "tap": {
+      "base_path": "Custom/carplay_mu1367_settings/libcpvc-mirror-tap.so",
+      "sha256": "647f3dbdd51245e16785c2ddc46afc2158fc2c06292f9d1e9e4077b17de0c69c",
+      "base_sha256": "647f3dbdd51245e16785c2ddc46afc2158fc2c06292f9d1e9e4077b17de0c69c",
+      "adaptation": null
+    },
+    "security": {
+      "base_path": "Custom/carplay_maps_vc/payload/common/libcarplay-security-bridge.so",
+      "sha256": "1cef6a3906ae781710a939246eea6c84b40545c04bdd0fd3b0871f195c7808e9",
+      "base_sha256": "1cef6a3906ae781710a939246eea6c84b40545c04bdd0fd3b0871f195c7808e9",
+      "adaptation": null
+    },
+    "reader": {
+      "base_path": "Custom/carplay_mu1367_guidance_v3/6/rgi-observer",
+      "sha256": "3dc291619a06f2894dc1258135586431693078d9b3bc254fe78ca0bf71555073",
+      "base_sha256": "3dc291619a06f2894dc1258135586431693078d9b3bc254fe78ca0bf71555073",
+      "adaptation": null
+    },
+    "fetch": {
+      "base_path": "Custom/carplay_mu1367_artwork_png/artwork-fetch",
+      "sha256": "1741916018b9f77bbf6692f035e04457529c46f8d9e3fae6219be3b89904ce5b",
+      "base_sha256": "1741916018b9f77bbf6692f035e04457529c46f8d9e3fae6219be3b89904ce5b",
+      "adaptation": null
+    }
+  },
+  "archive_sha256": "30afe5916dbb8e9c6f12892632019b5d6f6c8574acca2bc85759ad60657101c2"
+}
