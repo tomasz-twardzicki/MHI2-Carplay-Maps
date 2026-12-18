@@ -199,6 +199,16 @@ class T(unittest.TestCase):
             self.act("install"); self.assertTrue((root.parent / (root.name + ".removed-0") / "BACKUPS_READY").is_file())
             self.act("uninstall"); self.original(); self.reboot(); self.act("install"); self.act("uninstall"); self.original()
 
+    def test_reinstalls_this_build_after_its_removal_and_a_changed_base(self):
+        # v1.7.0-e tester: wireless removed, OEM restore + v1.5.5 reinstall changed a file -> PREVIOUS_BASELINE_CHANGED
+        for state in ("removed", "prepared"):   # prepared: an install stopped before its first file commit
+            with self.subTest(state=state):
+                self.base("car"); self.act("install"); self.act("uninstall"); self.reboot(); self.original()
+                root = self.r / "mnt/app/carplay-mu1367-openwl-s2"; (root / "STATE").write_text(state + "\n")
+                self.put(BRIDGE, b"reinstalled bridge\n").chmod(0o755); self.before = self.snap()
+                self.act("install"); self.assertTrue((root.parent / (root.name + ".removed-0") / "BACKUPS_READY").is_file())
+                self.act("uninstall"); self.original()
+
     def test_guard_starts_the_map_supervisor_clean_and_config_turns_the_features_on(self):
         s = (self.p / "payload/wlcp-guard.sh").read_text(); s = s[s.index("MAPS=/mnt"):]; s = s[:s.index("\nfi\n") + 4]
         sup = self.put("sup", b'#!/bin/ksh\necho "${WLCP_BTHOOK:-none} ${LD_PRELOAD:-none} $CPVC_CLUSTER_PROFILE" > "$CPMAP_TEST_ROOT/ran"\n')

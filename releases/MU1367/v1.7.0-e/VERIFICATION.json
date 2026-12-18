@@ -1,7 +1,7 @@
 {
  "package": "CarPlay_Maps_VC_MU1367_791_v1.7.0-e.zip",
- "sha256": "8b867de02ef9bab3909e34c182efcba1e6cc9cb1f4f9947a8a43026d2d4de31b",
- "wireless_build": "MU1367-v1.7.0-e-eeaf4bca43ae",
+ "sha256": "c07e6e6be38bf81493198369485b1ac5572211d4c8d61c01ae5b81a3fbf2fda7",
+ "wireless_build": "MU1367-v1.7.0-e-62fcd4d7538f",
  "date": "2026-12-18",
  "aid_bridge": {
   "stock_reproduced": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f",
@@ -20,11 +20,11 @@
   "package.py self-check: every installer from v1.5.5, the nested v1.6.7-e Custom/ and the wireless build byte-identical",
   "openwl-s2/build-bridge.py: the recipe rebuilds the v1.5.5 AID bridge 6007a385 (compiler name masked); steady bridge built twice, identical, imports resolve in the factory libc",
   "openwl-s2/test-bridge.py: BRIDGE_STEADY_PASS (host, jittery ring input: every frame delivered, PTS step >= 1/40 s, never late against the PCR, bounded lead, no pts-rebase)",
-  "openwl-s2/test-host.py: 9/9 (install/uninstall byte-exact on both bases incl. the bridge swap, every write failure and power cut, refusals, gates)",
+  "openwl-s2/test-host.py: 10/10 (install/uninstall byte-exact on both bases incl. the bridge swap, every write failure and power cut, refusals, gates; reinstall after a removed or interrupted record of the same build with changed files: fails on eeaf4bca43ae with PREVIOUS_BASELINE_CHANGED, passes here)",
   "v170/test-host.py: 12/12 (step runner with the real wireless layer: v1.5.4 to complete, v1.6.x first, a v1.6.8-e test5 layer taken off by its real saved controller then v1.6.x, earlier build replaced, missed check start, hotspot off, trial without keep, fall back and retry, removal paths, refusals, read-only status)",
   "openwl-s2/test-qnx.py: OPENWL_S2_QNX_PASS (firmware ksh/awk, ARM verifier, QNX QEMU)",
   "v170/test-qnx.py: V170_QNX_PASS (step runner under firmware ksh/grep/cat with stand-in installers)",
-  "car: the same wireless layer as openwl-s3-r5 (identical payload and controller), installed over r4 in one car (K4525) on 2026-12-18 and kept; user: almost perfect"
+  "car: the same wireless payload as openwl-s3-r5, installed over r4 in one car (K4525) on 2026-12-18 and kept; user: almost perfect. The controller's set-aside rule changed after that drive (host and QEMU tested only)"
  ],
  "not_tested": [
   "this ZIP's step runner in a car (the wireless layer itself ran as openwl-s3-r5)",
@@ -32,5 +32,10 @@
   "the v1.6.8-e test-layer removal under firmware ksh with the ARM verifier (host test only)",
   "cable CarPlay with the steady-PTS bridge in a car",
   "P4521 with wireless"
- ]
+ ],
+ "replaces": {
+  "sha256": "8b867de02ef9bab3909e34c182efcba1e6cc9cb1f4f9947a8a43026d2d4de31b",
+  "wireless_build": "MU1367-v1.7.0-e-eeaf4bca43ae",
+  "reason": "wireless install failed with PREVIOUS_BASELINE_CHANGED when an earlier removed or interrupted wireless record of the same build was on the unit and CarPlay Maps had been reinstalled since"
+ }
 }

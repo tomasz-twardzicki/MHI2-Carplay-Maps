@@ -181,8 +181,11 @@ fi
 if [ "$(cat "$ROOT/STATE" 2>/dev/null)" = collecting ] && ! regular "$ROOT/BACKUPS_READY";then
  retain_collecting || fail INCOMPLETE_SNAPSHOT_OR_PREIMAGE_CHANGED
 fi
-if [ "$(cat "$ROOT/STATE" 2>/dev/null)" = removed ] && [ "$(cat "$ROOT/VERSION" 2>/dev/null)" != "$BUILD" ];then
- # an uninstalled earlier build: its files are already back, keep its snapshot aside
+S0=$(cat "$ROOT/STATE" 2>/dev/null);V0=$(cat "$ROOT/VERSION" 2>/dev/null)
+# An uninstalled build (or this build staged, never committed) has none of its files in place. Keep its snapshot aside
+# when it is another build or the files changed since it was taken (OEM restore + CarPlay Maps reinstall); before_ok
+# below still refuses unknown files.
+if { [ "$S0" = removed ] || [ "$S0" = prepared ]; } && { [ "$V0" != "$BUILD" ] || ! { snapshot_ok && targets_match original; }; };then
  baseline_ok && native_mount /mnt/app || fail UNSUPPORTED_BLUETOOTH_BASE
  N=0;while ! absent "$ROOT.removed-$N";do N=$((N+1));done
  mv "$ROOT" "$ROOT.removed-$N" && sync || fail ARCHIVE_EARLIER_BUILD
