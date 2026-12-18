@@ -1,0 +1,18 @@
+{
+ "package": "CarPlay_Maps_VC_MU1367_791_v1.7.0-e.zip",
+ "sha256": "6830cef53068bcc5913f8021ac1d944180dc2bfe410c8bd653b945b9bb5cbf71",
+ "wireless_build": "MU1367-v1.7.0-e-ffe6ac654085",
+ "date": "2026-12-18",
+ "passed": [
+  "package.py self-check: every installer from v1.5.5, the nested v1.6.7-e Custom/ and the wireless build byte-identical",
+  "openwl-s2/test-host.py: 9/9 (install/uninstall byte-exact on both bases, every write failure and power cut, refusals, gates)",
+  "v170/test-host.py: 10/10 (step runner with the real wireless layer: v1.5.4 to complete, v1.6.x first, earlier build replaced, missed check start, hotspot off, trial without keep, fall back and retry, removal paths, refusals, read-only status)",
+  "openwl-s2/test-qnx.py: OPENWL_S2_QNX_PASS (firmware ksh/awk, ARM verifier, QNX QEMU)",
+  "v170/test-qnx.py: V170_QNX_PASS (step runner under firmware ksh/grep/cat with stand-in installers)"
+ ],
+ "not_tested": [
+  "any car run of this ZIP",
+  "the real v1.5.5 and v1.6.7-e installers driven by the step runner (stand-ins in the tests; they are byte-identical to their published, tested versions)",
+  "P4521 with wireless"
+ ]
+}

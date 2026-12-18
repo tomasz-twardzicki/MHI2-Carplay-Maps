@@ -1,0 +1,191 @@
+#!/bin/ksh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# CarPlay Maps v1.7.0-e for MU1367/791: one INSTALL for CarPlay Maps v1.5.5 and native wireless CarPlay.
+# Every run does the next step and says when to restart; run INSTALL again after each restart until V170_COMPLETE.
+# The installers it runs are the unchanged ones on this SD: v1.5.5 (Custom/), v1.6.7-e only to take a v1.6.x
+# wireless layer off (Custom/carplay_mu1367_v16_removal/Custom/), and the wireless layer (Custom/carplay_mu1367_openwl).
+set -u
+ACTION=${1:-status}
+P=${2:-${0%/*}}
+M=${CPMAP_TEST_ROOT:-}
+[ -n "$M" ] || export PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin
+CUSTOM=${P%/*}
+APP=$M/mnt/app
+V155=$CUSTOM/carplay_mu1367_guidance_v3
+UIT=$CUSTOM/ui_tuning
+OWL=$CUSTOM/carplay_mu1367_openwl
+V16=$CUSTOM/carplay_mu1367_v16_removal/Custom/carplay_mu1367_input_profile
+OWR=$APP/carplay-mu1367-openwl-s2
+W=$M/mnt/persist/wlcp
+R=$M/ramdisk/wlcp
+B=$M/ramdisk/.cpmap-v170-reboot
+TMP=$M/ramdisk/cpmap-v170.out
+# the v1.6.x layers the v1.6.7-e removal knows (its compatibility table and profile wrapper); any other one is refused
+V16_KNOWN=" carplay-mu1367-wireless-native carplay-mu1367-wireless-native-v161 carplay-mu1367-wireless-native-v161t2 carplay-mu1367-wireless-native-v162 carplay-mu1367-wireless-native-v163t2 carplay-mu1367-wireless-native-v163t3 carplay-mu1367-wireless-native-v164t1 carplay-mu1367-wireless-native-v165t1 carplay-mu1367-wireless-native-v165t2 carplay-mu1367-wireless-native-v166 carplay-mu1367-profile-790-test carplay-mu1367-profile-790-test2 carplay-mu1367-profile-790-test3 carplay-mu1367-profile-790-v166 carplay-mu1367-profile-790-v167 carplay-mu1367-overlay-touch-test carplay-mu1367-overlay-touch-v166 "
+SD=${CPMAP_TEST_SD:-}
+[ -n "$M" ] || SD=${CUSTOM%/Custom}
+OUT=
+if [ -n "$SD" ];then
+ [ -n "$M" ] || mount -uw "$SD" 2>/dev/null
+ mkdir -p "$SD/Log/cpmap-v170" 2>/dev/null && OUT=$SD/Log/cpmap-v170/$ACTION.log
+fi
+say(){ echo "$1";if [ -n "$OUT" ];then echo "$1" >> "$OUT" 2>/dev/null;fi; }
+fail(){ say "V170_FAIL=$1";if [ -n "$OUT" ];then sync;fi;exit 1; }
+st(){ if [ -f "$1/STATE" ];then cat "$1/STATE";else echo absent;fi; }
+# a child installer: its lines go to the screen and to the SD log, its exit status is kept
+run(){
+ "$@" > "$TMP" 2>&1;RC=$?
+ while IFS= read -r L;do say "  $L";done < "$TMP"
+ return $RC
+}
+step(){ say "V170_STEP=$1 (do not restart, wait for the last line)"; }
+restart(){
+ echo "$ACTION" > "$B" && sync || fail REBOOT_MARKER
+ say "V170_RESTART_REQUIRED=$1"
+ say "NEXT: $2"
+}
+idle(){ [ ! -e "$M/dev/ipod0" ] && [ ! -e "$M/ramdisk/carplay-altstream.ready" ] && [ ! -e "$M/dev/shmem/wcp_cp_session" ] || fail DISCONNECT_PHONES_AND_RESTART_FIRST; }
+# 0 when a known v1.6.x layer is not removed; archived copies carry a suffix after a dot (.removed-N, .prepared-N, ...)
+v16(){
+ FOUND=
+ for D in "$APP"/carplay-mu1367-wireless-native* "$APP"/carplay-mu1367-profile-790* "$APP"/carplay-mu1367-overlay-touch*;do
+  N=${D##*/}
+  case "$N" in *.*) continue;;esac
+  [ -d "$D" ] || continue
+  [ "$(st "$D")" = removed ] && continue
+  case "$V16_KNOWN" in *" $N "*) FOUND=$N;;*) fail "UNKNOWN_WIRELESS_LAYER_$N";;esac
+ done
+ [ -n "$FOUND" ]
+}
+# unpublished v1.6.8 test builds put a recovery layer over v1.6.x; only their own SD may take it off
+test_layer(){
+ for D in "$APP"/carplay-mu1367-health-v168*;do
+  N=${D##*/}
+  case "$N" in *.*) continue;;esac
+  [ -d "$D" ] || continue
+  [ "$(st "$D")" = removed ] || return 0
+ done
+ return 1
+}
+# CarPlay Maps v1.5.5 is complete: the release's main layer, the base and both home tiles at the v1.5.5 build
+v155_done(){
+ MAIN=$APP/carplay-mu1367-guidance-v3
+ [ "$(st "$MAIN")" = installed ] && [ "$(st "$APP/carplay-mu1367-map-only")" = installed ] || return 1
+ RELEASE_CURRENT=no
+ . "$V155/release-versions.sh" || return 1
+ [ "$RELEASE_CURRENT" = yes ] || return 1
+ /bin/ksh "$UIT/01-audio-tile/control.sh" - status > "$TMP" 2>&1
+ grep -q '^UITUNE_P1A_STATE=installed$' "$TMP" || return 1
+ /bin/ksh "$UIT/02-map-tile/control.sh" - status > "$TMP" 2>&1
+ grep -q '^UITUNE_MAP_STATE=installed$' "$TMP"
+}
+owl(){ run /bin/ksh "$OWL/actions.sh" "$1" "$OWL"; }
+owl_present(){ case "$(st "$OWR")" in absent|removed) return 1;;esac;return 0; }
+owl_remove(){
+ idle
+ C=uninstall;[ "$(st "$OWR")" = installed ] || C=recover;[ "$1" = recover ] && C=recover
+ step "wireless CarPlay: $C"
+ owl "$C" || fail WIRELESS_REMOVAL_FAILED_RESTART_THEN_RUN_RECOVER_WIRELESS
+ restart WIRELESS_REMOVED "$2"
+}
+BUILD=$(cat "$OWL/VERSION" 2>/dev/null)
+case "$ACTION" in
+ status)
+  say "V170_PACKAGE=v1.7.0-e WIRELESS_BUILD=$BUILD"
+  if [ -e "$B" ];then say V170_RESTART_PENDING=yes;fi
+  if v16;then say "V170_V16_LAYER=$FOUND";fi
+  if v155_done;then say V170_CARPLAY_MAPS=v1.5.5;else say V170_CARPLAY_MAPS=not-complete;fi
+  owl status;exit 0;;
+ logs) owl logs;exit $?;;
+ install|uninstall|restore-oem|remove-wireless|recover-wireless|wireless-retry) ;;
+ *) fail INVALID_ACTION;;
+esac
+say "V170_ACTION=$ACTION PACKAGE=v1.7.0-e"
+[ -n "$BUILD" ] && [ -s "$V155/actions.sh" ] && [ -s "$V16/actions.sh" ] || fail INCOMPLETE_SD_COPY_THE_WHOLE_ZIP
+if [ "$ACTION" != recover-wireless ];then [ ! -e "$B" ] || fail RESTART_THE_UNIT_FIRST;fi
+if test_layer;then fail V168_TEST_LAYER_INSTALLED_REMOVE_IT_WITH_ITS_OWN_SD_FIRST;fi
+case "$ACTION" in
+ remove-wireless)
+  owl_present || { say V170_WIRELESS_NOT_INSTALLED;exit 0; }
+  owl_remove uninstall "restart the unit. CarPlay Maps v1.5.5 stays; INSTALL puts wireless CarPlay back";exit 0;;
+ recover-wireless)
+  [ -d "$OWR" ] || { say V170_WIRELESS_NOT_INSTALLED;exit 0; }
+  owl_remove recover "restart the unit; INSTALL puts wireless CarPlay back";exit 0;;
+ wireless-retry)
+  [ "$(st "$OWR")" = installed ] && [ "$(cat "$OWR/VERSION" 2>/dev/null)" = "$BUILD" ] || fail RUN_INSTALL_FIRST
+  idle;step "wireless CarPlay: new trial start"
+  owl arm || fail WIRELESS_ARM_FAILED
+  restart WIRELESS_TRIAL "restart the unit, connect the phone; if wireless CarPlay works, run INSTALL to keep it";exit 0;;
+ uninstall|restore-oem)
+  # wireless first: it changed the same boot files as the home tiles
+  if owl_present;then owl_remove uninstall "restart the unit with the phones off, then run the same action again";exit 0;fi
+  idle
+  if [ "$ACTION" = restore-oem ] && v16;then
+   step "complete OEM restore of the v1.6.x installation ($FOUND)"
+   run /bin/ksh "$V16/actions.sh" base-restore-oem "$V16" || fail V16_OEM_RESTORE_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
+  else
+   [ "$ACTION" = uninstall ] && v16 && fail V16_LAYER_INSTALLED_USE_RESTORE_OEM_OR_INSTALL
+   step "CarPlay Maps v1.5.5: $ACTION"
+   run /bin/ksh "$V155/actions.sh" "$ACTION" "$V155" || fail "CARPLAY_MAPS_${ACTION}_FAILED_KEEP_THIS_SD_AND_ITS_LOGS"
+  fi
+  if grep -q ALREADY "$TMP";then say V170_NOTHING_LEFT_TO_DO;exit 0;fi
+  restart DONE_STEP "restart the unit, then run the same action again until it reports that nothing is left to do";exit 0;;
+esac
+# install
+if owl_present && [ "$(cat "$OWR/VERSION" 2>/dev/null)" != "$BUILD" ];then
+ say "V170_EARLIER_WIRELESS_BUILD=$(cat "$OWR/VERSION" 2>/dev/null)"
+owl_remove uninstall "restart the unit with the phones off, then run INSTALL again";exit 0
+fi
+if owl_present && [ "$(st "$OWR")" != installed ];then owl_remove recover "restart the unit with the phones off, then run INSTALL again";exit 0;fi
+if [ "$(st "$OWR")" = installed ];then
+ if [ -e "$W/KEEP" ];then say "V170_COMPLETE: CarPlay Maps v1.5.5 and wireless CarPlay ($BUILD) are installed and on";exit 0;fi
+ if [ -e "$W/FELL_BACK" ];then
+  say "Wireless CarPlay switched itself off after three short starts in a row."
+  fail WIRELESS_FELL_BACK_RUN_LOGS_THEN_REMOVE_WIRELESS_OR_WIRELESS_RETRY
+ fi
+ if [ -e "$W/ENABLED" ];then
+  if [ -e "$R/bt-trial" ];then
+   step "wireless CarPlay: keep (this was a clean trial start)"
+   owl keep || fail TRIAL_START_NOT_CLEAN_RUN_LOGS_THEN_REMOVE_WIRELESS_OR_WIRELESS_RETRY
+   say "V170_COMPLETE: wireless CarPlay now starts every time. If the screen ever stays black: restart three times within 3 minutes each and it switches itself off"
+   exit 0
+  fi
+  idle;step "wireless CarPlay: the trial start ended without keep, a new one"
+  owl arm || fail WIRELESS_ARM_FAILED
+  restart WIRELESS_TRIAL "restart the unit, connect the phone; if wireless CarPlay works, run INSTALL once more to keep it";exit 0
+ fi
+ if [ ! -e "$W/CHECK_OK" ];then
+  step "wireless CarPlay: check the one-time test start"
+  if ! owl check;then
+   # the unit restarted more than once since the install: the one-time test start is repeated, once
+   if [ ! -e "$R/bt-probe-ok" ] && [ ! -e "$W/BT_PROBE" ] && [ ! -e "$W/PROBE_AGAIN" ];then
+    : > "$W/BT_PROBE" && : > "$W/HMI_TRIAL" && : > "$W/PROBE_AGAIN" && sync || fail CANNOT_WRITE_WIRELESS_FLAGS
+    restart WIRELESS_TEST_START_REPEATED "restart the unit once, then run INSTALL again";exit 0
+   fi
+   fail WIRELESS_CHECK_FAILED_RUN_LOGS_THEN_REMOVE_WIRELESS
+  fi
+ fi
+ idle
+ if [ ! -e "$W/RADIO_OK" ];then
+  step "wireless CarPlay: radio test (the car's Wi-Fi hotspot must be on)"
+  owl radio-test || fail RADIO_TEST_FAILED_SEE_THE_LINE_ABOVE
+ fi
+ step "wireless CarPlay: trial start"
+ owl arm || fail WIRELESS_ARM_FAILED
+ restart WIRELESS_TRIAL "restart the unit, connect the phone; if wireless CarPlay works, run INSTALL once more to keep it"
+ exit 0
+fi
+idle
+if v16;then
+ step "take the v1.6.x wireless layer off ($FOUND); this can take several restarts"
+ run /bin/ksh "$V16/actions.sh" base-uninstall "$V16" || fail V16_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
+ restart V16_LAYER_REMOVED "restart the unit with the phones off, then run INSTALL again";exit 0
+fi
+if ! v155_done;then
+ step "CarPlay Maps v1.5.5, several layers"
+ run /bin/ksh "$V155/actions.sh" install "$V155" || fail CARPLAY_MAPS_INSTALL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
+ restart CARPLAY_MAPS_STEP_DONE "restart the unit with the phones off, then run INSTALL again";exit 0
+fi
+step "wireless CarPlay: install"
+owl install || fail WIRELESS_INSTALL_FAILED
+restart WIRELESS_INSTALLED "restart the unit with the phones off, then run INSTALL again"

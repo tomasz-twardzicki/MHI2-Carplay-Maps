@@ -1,0 +1,75 @@
+# CarPlay Maps v1.7.0-e for MU1367 / AID 791 — install everything with one action
+
+**Experimental.** For MU1367 K4525 or P4521 with the 12.3 inch AID (791). It installs CarPlay Maps v1.5.5 (CarPlay on
+the AID, turn guidance, song info and cover, home-screen tiles, Android Auto) and native **wireless CarPlay** (the open
+receiver, GPL-3.0). Tested in one car on K4525; P4521 is untested with wireless.
+
+## It installs over
+
+- **Stock (OEM)** units and any CarPlay Maps **v1.3.0 to v1.5.5** release: the v1.5.5 installer handles them, as before.
+- **v1.6.x native wireless** (v1.6.1, v1.6.3-e, v1.6.6-e, v1.6.7-e, with the 790 or 791 profile): first that
+  wireless layer is taken off with the v1.6.7-e removal included on this card, back to v1.5.4, then v1.5.5 is installed.
+- **Earlier wireless test builds** of the open receiver (openwl s2/s3): they are removed first, from their own snapshot.
+
+It refuses unpublished v1.6.8 test builds (remove those with their own SD first), unknown or changed files, and a
+unit with a phone connected. AID 790 is not supported by v1.7.0-e.
+
+## Install
+
+1. Extract the whole ZIP to the root of a FAT32 SD card that holds nothing else. Put it in the unit.
+2. Switch the phones' Wi-Fi and Bluetooth off (or unplug them), park, and restart the unit (hold the power knob
+   about 10 seconds).
+3. Refresh the Toolbox menus and scripts from this SD (Green Menu: **Update toolbox**, or on MMX
+   `/bin/ksh /fs/sda0/Toolbox/final/install_scripts.sh /fs/sda0`). Under **MQB Coding > Customization > CarPlay Maps VC**
+   the first line must read **MU1367 / 791 v1.7.0-e**.
+4. Select **INSTALL / update everything**. Wait for the last line. **Do not restart while it runs.**
+5. Each run does the next step. When it ends with `V170_RESTART_REQUIRED=...`, restart the unit and select INSTALL
+   again. Follow the `NEXT:` line every time.
+6. It is finished at **`V170_COMPLETE`**.
+
+What the runs do, in order (steps that do not apply are skipped):
+
+| Step | Restart after it |
+| --- | --- |
+| Remove an earlier wireless test build | yes |
+| Take the v1.6.x wireless layer off (one run per saved layer) | yes, each |
+| Install CarPlay Maps v1.5.5 (two runs from v1.5.3 or older) | yes |
+| Install wireless CarPlay. The next start is a one-time check start, with wireless still off | yes |
+| Check that start, **radio test** (switch the car's Wi-Fi hotspot on first), then arm one trial start | yes |
+| During the trial start: connect the phone wirelessly. If it works, select INSTALL once more: **keep** | no |
+
+The radio test reads the hotspot settings the receiver uses, the same way the receiver does, and checks that the radio
+keeps running. It refuses hotspot security the receiver cannot handle. The hotspot name and password are never
+logged. If it says `SWITCH_THE_CAR_HOTSPOT_ON_FIRST`, switch it on and select INSTALL again.
+
+After keep, wireless CarPlay starts every time. Pair the phone with the car over Bluetooth as usual; the first wireless
+connection may have to be started on the phone (Settings > General > CarPlay).
+
+## If something goes wrong
+
+- **Black screen or a stuck start during the check or trial start:** restart the unit. Those starts are one-time; the
+  next start is without the new parts. Then select **Wireless > Save wireless logs** and **Remove wireless CarPlay**.
+- **After keep:** if the screen stays black, restart the unit three times, each time within 3 minutes. Wireless CarPlay
+  then switches itself off (INSTALL reports `WIRELESS_FELL_BACK`). **Wireless > New wireless trial start** tries again.
+- **Home tiles black screen:** the v1.5.5 rescue card `MU1367_UI-tuning_rescue_p1a-3-rollback.zip` (attached to
+  v1.5.5) still applies.
+- An action that fails stops with `V170_FAIL=...` and changes nothing more. Every step's lines are also in
+  `Log/cpmap-v170/` on the SD; the wireless logs are in `Log/openwl-s2/`.
+
+## Remove
+
+All on this SD, phones off, repeat after each restart until it says that nothing is left to do:
+
+- **Wireless > Remove wireless CarPlay, keep v1.5.5**: only the wireless layer. Its saved originals come back,
+  including the boot files, the Bluetooth start and the receiver settings, and its pairing records are deleted.
+- **Recovery > Remove latest update only**: wireless first, then the v1.5.5 release update as in v1.5.5.
+- **Recovery > RESTORE OEM**: wireless first, then the complete OEM restore of v1.5.5 (on a v1.6.x unit: the
+  complete OEM restore of v1.6.7-e). All snapshots are kept.
+
+Without the SD, the wireless layer can be switched off for good over SSH:
+`/bin/ksh /mnt/app/carplay-mu1367-openwl-s2/actions.sh uninstall /mnt/app/carplay-mu1367-openwl-s2`, then restart.
+
+## Logs and privacy
+
+`Log/cpmap-v170/` and `Log/openwl-s2/` hold installer output and receiver logs. They contain no pairing keys and no
+hotspot password, but they can contain the phone's name, song titles and route text: look before you share them.

@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Build the openwl stage 3 SD folder and ZIP. Usage: assemble.py TOOLCHAIN_DIR BASE_TEST5_R3_ZIP OUT_DIR (fresh)"""
+import hashlib, os, shlex, shutil, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+
+H = Path(__file__).resolve().parent
+TC, BASE, OUT = (Path(x).resolve() for x in sys.argv[1:4])
+VERSION = "v1.7.0-e"   # the wireless layer of CarPlay Maps v1.7.0-e (MU1367/wireless-native/v170)
+ROOT = "carplay-mu1367-openwl-s2"   # kept from stage 2: the installer archives its uninstalled snapshot
+UPSTREAM = "27a9c6a"
+sha = lambda b: hashlib.sha256(b).hexdigest()
+HMI_SHA = "c5331c35d4b0025621bed1b1f2f15787d5c819678145e10a7637b93bb8c013dd"
+PROBE_SHA = "e227ddf85c3db724f825b37ad6a6336497a668a2dd8bb98d0533d6b004e4e63a"
+BTSTACK = "dd80ce8f6d95589cc4db6674150a595b8412d132e2d9e689fbfe9f72e5789251"
+JXE = "09167f1d0ae5340e992821bf92a56bcc5d45965b1dc24af3e4cc9d096a07507a"
+CONN_STOCK = "b2641ce4e817c27c8db53aa25fa0de43083c06f7dcbba4c5966caf8b0d1692ef"
+CONN_WRAP = "95bd36543e4ad2dbe72e72cdb95b2561f573a27ec2787bf0c4e0d27c1d9a2358"
+OLD_WRAP = "8d94a49ef0b0a3d6d678897fb5cfad5cef73f6d74598bd945aff2782dd514608"
+JAR = "pmcp-wl-%s.jar" % HMI_SHA[:8]
+# unchanged v1.6.8-e-test5-r3 files: turn guidance and song info readers for the HMI, and the cover decoder
+GUIDE_SHA = "98b42bf4824e8000a0ea4465a84da777f664b15ed275d2a4e1971636b1cbec75"
+AUDIO_SHA = "a01467e323097a808141ffa5d9339191075e0f450e739d68483925d66c90e2a5"
+FETCH_SHA = "22aa7618a12301bed0bc6ad532f40445a9e3847935065daf315779380e75923e"
+GUIDE, AUDIO = ("CarPlayMU1367%s-%s.jar" % (n, h[:8]) for n, h in (("Guidance", GUIDE_SHA), ("Audio", AUDIO_SHA)))
+
+# home tile: UI tuning's NowPlayingTile with the wireless song source (MHI2-UI-Tune source, its build.py, JDK 8); goes before UITuning.jar
+TILE_SHA = "3671a0d9ee2c58d546369b5c04ed815054c0f3963663ff27e217d79d304ef4f0"
+TILE = "UITuningWireless-%s.jar" % TILE_SHA[:8]
+# the published UITuning.jar builds (v1.5.5, v1.5.5-e): both hold the same tile classes this one was built against
+UITUNE = ("9817fa33dc6f92cb2653f08d95c3ce741825b7f04372b08dae244f4b32f21964", "ee27bb4dce2e9331cb882a737a5e86643b44177b778bb153feb484bc3e2a5f46")
+
+
+def once(text, old, new):
+    assert text.count(old) == 1, "expected exactly once: " + old[:70]
+    return text.replace(old, new)
+
+
+assert not OUT.exists(), "use a fresh output directory"
+sys.path.insert(0, str(TC / "wlcp/card"))
+import wlcp_card as card  # noqa: E402  (the pinned upstream generator; it checks every binary's hash)
+
+os.environ.setdefault("WLCP_STAMP", "202612171800")   # the clone holds our uncommitted port; the binaries are pinned by hash
+tmp = Path(tempfile.mkdtemp()) / "gen"
+card.generate(tmp)
+bt = {f.name: f.read_bytes() for f in (tmp / "payload/bt").iterdir()}
+shutil.rmtree(tmp.parent)
+del bt["wlcp-wldrv.sh"]      # the Wi-Fi driver reload trial is not used
+wrap = bt.pop("btstack.wrapper.sh").decode()
+wrap = once(wrap, "REAL=$BT/real/btstack\n", "REAL=/eso/bin/apps/btstack   # MU1367: the factory file stays in place, connectivity.json starts this wrapper\n")
+wrap = once(wrap, "if test ! -e $P/ENABLED || test -e $AID_OFF || test -e $P/BT_DISABLED; then\n",
+            "if test -e $AID_OFF || test -e $P/BT_DISABLED || { test ! -e $P/ENABLED && test ! -e $P/BT_PROBE; }; then\n")
+wrap = once(wrap, "USE=no\nN=0\nHS=0\n", '''# MU1367 one-shot switches: deleted BEFORE use, so a start that hangs or crashes leaves the next one on the factory btstack
+take() { tool_ok rm && test -e "$1" && rm -f "$1" 2>/dev/null; sync 2>/dev/null; test ! -e "$1"; }
+if test -e $P/BT_PROBE; then
+    if take $P/BT_PROBE && test -r $BT/libwlcp_bthook_probe.so; then
+        logline "wlcp-bt: one-shot check start with the passive probe library"
+        export WLCP_BTHOOK=probe
+        export LD_PRELOAD=$BT/libwlcp_bthook_probe.so${LD_PRELOAD:+:$LD_PRELOAD}
+    fi
+    exec "$REAL" "$@"
+fi
+if test ! -e $P/KEEP && test ! -e $R/bt-trial; then
+    if test -e $P/BT_TRIAL && take $P/BT_TRIAL && echo trial > $R/bt-trial; then
+        logline "wlcp-bt: one-shot trial start"
+    else
+        exec "$REAL" "$@"
+    fi
+fi
+USE=no
+N=0
+HS=0
+''')
+guard = bt["wlcp-guard.sh"].decode()
+guard = once(guard, "LC_ALL=C   # ${#var}", "PATH=$PATH:/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin   # MU1367: awk is only in /mnt/app/armle/usr/bin\nLC_ALL=C   # ${#var}")
+guard = once(guard, 'if (a[k] == "dio_manager") d++', 'if (a[k] == "dio_manager" || a[k] == "dio_manager.real") d++')
+guard = once(guard, 'glog "auto firewall: $FW_NOTE"\n', '''glog "auto firewall: $FW_NOTE"
+# MU1367: the cable's dio_manager starts the cluster map supervisor; on a wireless-only drive it never runs. A second copy exits by itself
+MAPS=/mnt/app/carplaymaps/carplay-cluster-supervisor
+if test -x $MAPS; then
+    ( LD_PRELOAD=; unset LD_PRELOAD WLCP_BTHOOK; CPVC_CLUSTER_PROFILE=791; export CPVC_CLUSTER_PROFILE; exec $MAPS ) </dev/null >/dev/null 2>&1 &
+    glog "cluster map supervisor: pid $!"
+else
+    glog "cluster map supervisor: not installed"
+fi
+''')
+bt["wlcp-guard.sh"] = guard.encode()
+assert {"cluster_enable", "cluster_map", "cluster_retake_ms"} <= set(card.conf_keys("airplayd/airplayd.conf.example"))
+assert bt["airplayd.conf"].count(b"\nprio_main = 0\n") == 1
+# s3-r3 logs: the loop that forwards touches ran at 10 with the HMI and stalled up to 2.6 s; 13 is the receiver's own default
+bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nprio_main = 0\n", b"\nprio_main = 13\n")
+# s3-r4 drive with the tuning overlay: a full picture every 20 frames gave the AID map more detail with no drops or stalls
+# (150 froze it in s3-r2, 10 smudged it in s3-r3)
+assert bt["airplayd.conf"].count(b"\nalt_keyframe_frames = 10\n") == 1
+bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nalt_keyframe_frames = 10\n", b"\nalt_keyframe_frames = 20\n")
+bt["airplayd.conf"] += b"# MU1367 stage 3: the phone's map goes to the installed CarPlay Maps cluster path\ncluster_enable = yes\ncluster_map = yes\ncluster_retake_ms = 300\n"
+bt["wlcpd.conf"] += b"# MU1367 stage 3: turn guidance, song info and cover for the CarPlay Maps HMI readers\nrg_mailbox_path = /ramdisk/wcp-rg/latest.bin\nrg_mailbox_component = 1\nwcp_dir = /ramdisk/wcp-rg\nnow_playing = yes\n"
+probe = (TC / "wlcp/prebuilt/libwlcp_bthook_probe.so").read_bytes()
+jar = (TC / "out/hmi/pmcp-wl.jar").read_bytes()
+tile = (TC / "out/hmi/uitune-nowplaying-wl.jar").read_bytes()
+assert sha(probe) == PROBE_SHA and sha(jar) == HMI_SHA and sha(tile) == TILE_SHA
+bt["libwlcp_bthook_probe.so"] = probe
+
+sd = OUT / "sd-card"
+L = sd / "Custom/carplay_mu1367_openwl"
+(L / "payload").mkdir(parents=True)
+with zipfile.ZipFile(BASE) as z:
+    verify = z.read("Custom/carplay_mu1367_wireless_native/verify")
+    assert sha(z.read("Custom/carplay_mu1367_wireless_native/payload/btstack_wrap.sh")) == OLD_WRAP
+    guide, audio = (z.read("Custom/carplay_mu1367_health/payload/CarPlayMU1367%s.jar" % n) for n in ("Guidance", "Audio"))
+    fetch = z.read("Custom/carplay_mu1367_wireless_native/payload/wireless-artwork-fetch")
+assert (sha(guide), sha(audio), sha(fetch)) == (GUIDE_SHA, AUDIO_SHA, FETCH_SHA)
+(L / "verify").write_bytes(verify)
+(L / "merge-openwl.sh").write_text(once(once(once((H / "merge-openwl.sh").read_text(), "@JAR@", JAR), "@GUIDE@", GUIDE), "@AUDIO@", AUDIO).replace("@TILE@", TILE))
+(L / "actions.sh").write_text(once((H / "actions.sh").read_text(), "@ROOT@", ROOT))
+q = shlex.quote
+
+# commit order: new files, HMI, then the Bluetooth wrapper and last the line that starts it. Restore runs backwards.
+rows = []
+def copy(path, data, mode, before='absent "$2"'):
+    name = path.rsplit("/", 1)[1]
+    (L / "payload" / name).write_bytes(data)
+    rows.append((path, mode, before, 'cp "$P/payload/%s" "$2" && check "$2" %s' % (name, sha(data))))
+for name in sorted(bt):
+    copy("/mnt/app/wlcp/bt/" + name, bt[name], 644 if name.endswith((".conf", ".so", ".png")) else 755)
+copy("/mnt/app/eso/hmi/lsd/jars/" + JAR, jar, 644)
+copy("/mnt/app/eso/hmi/lsd/jars/" + GUIDE, guide, 644)
+copy("/mnt/app/eso/hmi/lsd/jars/" + AUDIO, audio, 644)
+copy("/mnt/app/eso/hmi/lsd/jars/" + TILE, tile, 644)
+copy("/mnt/app/carplay-mu1367-wireless-media/wireless-artwork-fetch", fetch, 755, 'absent "$2" || check "$2" ' + FETCH_SHA)
+merge = '/bin/sh "$P/merge-openwl.sh" %s "$(target "$1")" "$2"'
+rows.append(("/mnt/app/eso/hmi/lsd/config/bundles.properties", 644, 'regular "$2"', merge % "bundles"))
+rows.append(("/mnt/app/eso/hmi/lsd/lsd.sh", 755, 'regular "$2" && /bin/ksh -n "$2"', merge % "lsd" + ' && /bin/ksh -n "$2"'))
+copy("/mnt/ota/btstack_wrap.sh", wrap.encode(), 755, 'absent "$2" || check "$2" ' + OLD_WRAP)
+rows.append(("/mnt/system/etc/eso/production/connectivity.json", 644, 'check "$2" %s || check "$2" %s' % (CONN_STOCK, CONN_WRAP),
+             '{ if check "$(target "$1")" %s;then cp "$(target "$1")" "$2";else %s;fi; } && check "$2" %s' % (CONN_WRAP, merge % "connectivity", CONN_WRAP)))
+keys = ["k%02d" % i for i in range(len(rows))]
+conn, wrapkey = keys[-1], keys[-2]
+def func(name, i, fmt):
+    return name + '(){ case "$1" in\n' + "".join(" %s) %s;;\n" % (k, fmt % r[i]) for k, r in zip(keys, rows)) + " *) return 1;;esac; }\n"
+table = "JXE_SHA=%s\nKEYS=%s\nREVERSE_KEYS=%s\n" % (JXE, q(" ".join(keys)), q(" ".join(reversed(keys))))
+table += func("target", 0, 'echo "$M%s"') + func("mode", 1, "echo %s") + func("before_ok", 2, "%s") + func("stage_payload", 3, "%s")
+table += '''baseline_ok(){
+ check "$M/mnt/app/eso/bin/apps/btstack" %s || return 1
+ # factory Bluetooth start without a wrapper, or the v1.6.x wireless start with its known wrapper; never a mix
+ if check "$(target %s)" %s;then absent "$(target %s)"
+ else check "$(target %s)" %s && check "$(target %s)" %s;fi
+}
+''' % (BTSTACK, conn, CONN_STOCK, wrapkey, conn, CONN_WRAP, wrapkey, OLD_WRAP)
+table += 'uitune_ok(){ U=$M/mnt/app/eso/hmi/lsd/jars/UITuning.jar;absent "$U" || check "$U" %s || check "$U" %s; }\n' % UITUNE
+control = once((H / "control.sh.in").read_text(), "@TABLE@", table).replace("@ROOT@", ROOT)
+build = "MU1367-%s-%s" % (VERSION, sha((control + "".join(sha(f.read_bytes()) for f in sorted(L.rglob("*")) if f.is_file())).encode())[:12])
+(L / "control.sh").write_text(once(control, "@BUILD@", build))
+(L / "VERSION").write_text(build + "\n")
+checks = ['check "$P/%s" %s || return 1' % (f.relative_to(L), sha(f.read_bytes())) for f in sorted(L.rglob("*")) if f.is_file()]
+(L / "payload-check.sh").write_text("# SPDX-License-Identifier: GPL-3.0-or-later\n" + "\n".join(checks) + "\n")
+
+runs = "INSTALL CHECK RADIO_TEST ARM KEEP STATUS LOGS UNINSTALL RECOVER".split()
+for n in runs:
+    (sd / ("RUN_%s.sh" % n)).write_text((H / "RUN.sh.in").read_text().replace("@ACTION@", n.lower().replace("_", "-")))
+# the same actions as Green Menu buttons, for an existing MQB Toolbox card
+labels = [("install", "1. INSTALL (phones off; then reboot)"), ("check", "2. CHECK after the reboot"), ("radio-test", "3. RADIO TEST (parked, car hotspot on)"),
+          ("arm", "4. ARM one trial start (then reboot)"), ("logs", "5. LOGS to SD (before the next reboot)"), ("keep", "6. KEEP (only during a good trial start)"),
+          ("status", "Status (read only)"), ("uninstall", "UNINSTALL (phones off; then reboot)"), ("recover", "RECOVER, if uninstall or install failed")]
+assert sorted(a for a, _ in labels) == sorted(n.lower().replace("_", "-") for n in runs)
+(sd / "Toolbox/GEM").mkdir(parents=True)
+(sd / "Toolbox/scripts").mkdir()
+menu = "screen OpenWL-Wireless-Test Customization\n"
+for text in ("MU1367/791 wireless CarPlay, stage 3 test (%s)" % VERSION, "Do not install, change or remove other CarPlay or UI layers meanwhile"):
+    menu += '\nkeyValue\n    value String sys 0x00000000 0\n    label "%s"\n    poll 0\n' % text
+for action, label in labels:
+    script = "openwl_%s.sh" % action.replace("-", "_")
+    (sd / "Toolbox/scripts" / script).write_text((H / "RUN.sh.in").read_text().replace("@ACTION@", action))
+    menu += '\nscript\n    value sys 1 0x0100 "/eso/hmi/engdefs/scripts/mqb/%s"\n    label "%s"\n' % (script, label)
+(sd / "Toolbox/GEM/openwl-wireless.esd").write_text(menu)
+shutil.copy2(H / "START_HERE.md", sd / "OPENWL_START_HERE.md")
+src = L / "source"     # inside our own folder: the card also holds the Toolbox
+src.mkdir()
+for f in H.iterdir():
+    if f.is_file(): shutil.copy2(f, src)
+(src / "mu1367-port.patch").write_bytes(subprocess.run(["git", "-C", str(TC / "wlcp"), "diff", "--binary", UPSTREAM, "--", ".", ":!prebuilt"], check=True, capture_output=True).stdout)
+assert b"wlcpd/wlcp_np.c" in (src / "mu1367-port.patch").read_bytes(), "new source files need: git add -N"
+shutil.copy2(TC.parents[1] / "MHI2-UI-Tune/patches/01-home-carplay/audio-tile/src/com/uitune/tile/NowPlayingTile.java", src)
+shutil.copy2(TC / "wlcp/LICENSE", src)
+shutil.copy2(TC / "wlcp/NOTICE", src)
+(L / "SHA256SUMS").write_text("".join("%s  %s\n" % (sha(f.read_bytes()), f.relative_to(sd)) for f in sorted(sd.rglob("*")) if f.is_file()))
+name = "MU1367_791_%s.zip" % VERSION
+with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(sd.rglob("*")):
+        if f.is_file(): z.writestr(zipfile.ZipInfo(str(f.relative_to(sd)), (2026, 12, 17, 0, 0, 0)), f.read_bytes(), zipfile.ZIP_DEFLATED)
+(OUT / (name + ".sha256")).write_text("%s  %s\n" % (sha((OUT / name).read_bytes()), name))
+print(build, len(rows), "targets", OUT / name)

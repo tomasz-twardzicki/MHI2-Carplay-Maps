@@ -1,0 +1,11 @@
+#!/bin/ksh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -u
+N=;[ -s /ifs/lsd.jxe ] || N=/net/mmx
+for V in /fs/sda0 /fs/sdb0;do
+ P=$V/Custom/carplay_mu1367_openwl
+ [ -s "$N$P/actions.sh" ] || continue
+ if [ -n "$N" ];then exec on -f mmx /bin/ksh "$P/actions.sh" @ACTION@ "$P";fi
+ exec /bin/ksh "$P/actions.sh" @ACTION@ "$P"
+done
+echo OPENWL_SD_NOT_FOUND;exit 1
