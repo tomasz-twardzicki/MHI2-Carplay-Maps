@@ -17,7 +17,7 @@ python3 $W/v170/package.py ../MHI2-Carplay-Maps-v155e/MU1367/integration/build-v
   $W/dist/v1.6.7-e/CarPlay_Maps_VC_MU1367_790_791_v1.6.7-e.zip $S/owl $S/v170
 T5=$W/dist/v1.6.8-e-test5-r3/CarPlay_Maps_VC_MU1367_790_791_v1.6.8-e-test5-r3.zip; FW=$W/build-v162next-pf-r4
 python3 $W/openwl-s2/test-host.py $S/owl $T5 $FW                      # wireless layer, 9 tests
-python3 $W/v170/test-host.py $S/v170 $S/owl $T5 $FW                   # step runner with the real wireless layer, 10 tests
+python3 $W/v170/test-host.py $S/v170 $S/owl $T5 $FW                   # step runner with the real wireless layer, 12 tests
 python3 $W/openwl-s2/test-qnx.py $S/owl $T5 --setup $FW --toolchain $TC/qnxtc --output $W/build-openwl-qnx-NEW
 python3 $W/v170/test-qnx.py $S/v170 --setup $FW --toolchain $TC/qnxtc --output $W/build-v170-runner-qnx-NEW
 ```

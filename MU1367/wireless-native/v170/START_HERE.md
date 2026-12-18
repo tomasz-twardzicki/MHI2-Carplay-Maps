@@ -10,9 +10,11 @@ receiver, GPL-3.0). Tested in one car on K4525; P4521 is untested with wireless.
 - **v1.6.x native wireless** (v1.6.1, v1.6.3-e, v1.6.6-e, v1.6.7-e, with the 790 or 791 profile): first that
   wireless layer is taken off with the v1.6.7-e removal included on this card, back to v1.5.4, then v1.5.5 is installed.
 - **Earlier wireless test builds** of the open receiver (openwl s2/s3): they are removed first, from their own snapshot.
+- **v1.6.8-e test builds** (test1 to test5-r3): their health layer is taken off first by the controller it saved on
+  the unit (one restart), then the v1.6.x wireless layer under it as above.
 
-It refuses unpublished v1.6.8 test builds (remove those with their own SD first), unknown or changed files, and a
-unit with a phone connected. AID 790 is not supported by v1.7.0-e.
+It refuses unknown or changed files (including a changed saved controller), and a unit with a phone connected.
+AID 790 is not supported by v1.7.0-e.
 
 ## Install
 

@@ -8,7 +8,7 @@ Experimental. CarPlay Maps v1.5.5 plus native wireless CarPlay, installed and re
   MU1367): main screen, touch, sound, microphone, the CarPlay map on the AID, turn guidance in the AID, song title,
   artist and cover in the AID and on the home-screen media tile. The closed receiver of v1.6.x is not used.
 - **One INSTALL** for everything. It installs over OEM, v1.3.0–v1.5.5 and v1.6.x, and over earlier open-receiver
-  test builds. Each run does the next step and asks for a restart where one is needed. The safety starts of the test
+  test builds and the v1.6.8-e test builds (test1 to test5-r3). Each run does the next step and asks for a restart where one is needed. The safety starts of the test
   builds (check start, radio test, trial start, keep) are part of it and need no separate menu.
 - **One removal path**: *Remove latest update only* and *RESTORE OEM* take the wireless layer off first, then work as
   in v1.5.5 (or as in v1.6.7-e on a unit that still has a v1.6.x layer).

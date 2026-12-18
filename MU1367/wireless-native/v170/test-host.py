@@ -108,12 +108,43 @@ class T(unittest.TestCase):
 
     def test_refusals_change_nothing(self):
         for layer, why in (("carplay-mu1367-wireless-native-v168", "UNKNOWN_WIRELESS_LAYER_carplay-mu1367-wireless-native-v168"),
-                           ("carplay-mu1367-health-v168t5", "V168_TEST_LAYER_INSTALLED")):
-            self.base("car"); self.put("mnt/app/%s/STATE" % layer, b"installed\n"); s = self.snap()
+                           ("carplay-mu1367-health-v168t9", "UNKNOWN_TEST_LAYER_carplay-mu1367-health-v168t9"),
+                           ("carplay-mu1367-health-v168t5", "CHANGED_TEST_LAYER_CONTROLLER_PRESERVED")):
+            self.base("car"); self.put("mnt/app/%s/STATE" % layer, b"installed\n"); self.put("mnt/app/%s/control.sh" % layer, b"edited"); s = self.snap()
             self.assertIn(why, self.run_("install", False)); self.assertEqual(self.snap(), s); self.assertFalse(self.restarted())
         self.base("car"); self.put("dev/ipod0"); self.assertIn("DISCONNECT_PHONES", self.run_("install", False))
         self.assertEqual(self.calls(), []); self.assertFalse(self.restarted())
         shutil.rmtree(self.sd / "Custom/carplay_mu1367_v16_removal"); self.assertIn("INCOMPLETE_SD", self.run_("install", False))
+
+    def seed_test5(self):
+        """a test5-r3 health layer as its own install leaves it: the real saved controller, a sealed snapshot, its files in place"""
+        R = "mnt/app/carplay-mu1367-health-v168t5"; keys = ["k%02d" % i for i in range(9)]
+        with host.zipfile.ZipFile(host.BASE) as z: self.put(R + "/control.sh", z.read("Custom/carplay_mu1367_health/control.sh"))
+        shutil.copy2(self.p / "verify", self.put(R + "/verify"))
+        self.put(R + "/VERSION", b"MU1367-health-v168t5-b2a829e02bb7\n"); self.put(R + "/BACKUPS_READY")
+        tg = ["mnt/app/carplaymaps/libcpmap-wcp-tap.so", "mnt/app/carplaymaps/wireless-receiver-exec"]
+        for k, t in zip(keys, tg): self.put(R + "/backup/" + k, b"before " + k.encode()); self.put(t, b"after " + k.encode())
+        idx = lambda pre: "".join("%s %s\n" % (k, host.sha(pre + k.encode()) if i < 2 else "MISSING") for i, k in enumerate(keys)).encode()
+        for n, pre in (("backup", b"before "), ("installed", b"after ")):
+            self.put(R + "/%s.index" % n, idx(pre)); self.put(R + "/%s.index.sha256" % n, host.sha(idx(pre)).encode() + b"\n")
+        self.put(R + "/STATE", b"installed\n"); return tg
+
+    def test_a_test5_layer_is_taken_off_by_its_own_controller_then_v16_goes(self):
+        self.base("test5"); self.put("mnt/app/carplay-mu1367-wireless-native-v165t2/STATE", b"installed\n"); tg = self.seed_test5()
+        self.put("mnt/app/carplay-mu1367-health-v168t4.removed-7/STATE", b"installed\n")   # archives are ignored
+        self.assertIn("V170_TEST_LAYER=carplay-mu1367-health-v168t5", self.run_("status"))
+        out = self.run_("install")
+        for x in ("SNAPSHOT_RESTORED", "V170_RESTART_REQUIRED=TEST_LAYER_REMOVED"): self.assertIn(x, out)
+        self.assertEqual([(self.r / t).read_bytes() for t in tg], [b"before k00", b"before k01"])
+        self.assertEqual((self.r / "mnt/app/carplay-mu1367-health-v168t5/STATE").read_text(), "removed\n"); self.assertEqual(self.calls(), [])
+        self.start(); self.assertIn("V16_LAYER_REMOVED", self.run_("install")); self.start()
+        self.assertIn("CARPLAY_MAPS_STEP_DONE", self.run_("install")); self.start(); self.to_complete()
+        self.assertEqual(self.calls(), ["v16 base-uninstall", "v155 install"])
+
+    def test_restore_oem_takes_a_test5_layer_off_too(self):
+        self.base("test5"); self.put("mnt/app/carplay-mu1367-wireless-native-v165t2/STATE", b"installed\n"); self.seed_test5()
+        self.assertIn("TEST_LAYER_REMOVED", self.run_("restore-oem")); self.start()
+        self.assertIn("V167_RESTORED", self.run_("restore-oem")); self.assertEqual(self.calls(), ["v16 base-restore-oem"])
 
     def test_an_earlier_wireless_build_is_removed_from_its_own_snapshot_first(self):
         self.base("car", v155=True); self.to_complete()

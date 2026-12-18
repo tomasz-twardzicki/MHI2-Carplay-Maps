@@ -57,15 +57,35 @@ v16(){
  done
  [ -n "$FOUND" ]
 }
-# unpublished v1.6.8 test builds put a recovery layer over v1.6.x; only their own SD may take it off
+# v1.6.8 test builds (test1-test5, local only) put a recovery layer over the v1.6.x wireless layer. Its saved controller
+# and verifier stay on the unit and take it off without its SD, as that SD's own removal does; only known controllers.
 test_layer(){
+ FOUND=
  for D in "$APP"/carplay-mu1367-health-v168*;do
   N=${D##*/}
   case "$N" in *.*) continue;;esac
   [ -d "$D" ] || continue
-  [ "$(st "$D")" = removed ] || return 0
+  [ "$(st "$D")" = removed ] && continue
+  [ -z "$FOUND" ] || fail MORE_THAN_ONE_V168_TEST_LAYER_PRESERVED
+  case "$N" in
+   carplay-mu1367-health-v168t1) H=3cfb5cacc34c9ed6c6fff932670d5fb0503df0c4aee53be2984dbb0ca820e511;;
+   carplay-mu1367-health-v168t2) H=c7c2922effc3a5d9e8289511f80c6154b2211a371956a39ce2b81cf2fa9b845a;;
+   carplay-mu1367-health-v168t3) H=d2e16518dec942ed964339ad9d572448b658b40debf110f98ffd492d6b59cca1;;
+   carplay-mu1367-health-v168t4) H=aea0c694ae253ee24089fd94e37efe6eec4c3171e456f8f5880e41cac5bb6ebb;;
+   carplay-mu1367-health-v168t5) H=d72b2299bc872df7695a2ae165a7e435df26d9c63fc488cea655ec9f041fe2ef;;
+   *) fail "UNKNOWN_TEST_LAYER_$N";;
+  esac
+  [ -f "$D/control.sh" ] && "$OWL/verify" "$D/control.sh" "$H" || fail "CHANGED_TEST_LAYER_CONTROLLER_PRESERVED_$N"
+  FOUND=$N
  done
- return 1
+ [ -n "$FOUND" ]
+}
+test_layer_remove(){
+ idle
+ D=$APP/$FOUND;C=uninstall;[ "$(st "$D")" = installed ] || C=recover
+ step "take the v1.6.8 test layer off ($FOUND: $C)"
+ run /bin/ksh "$D/control.sh" "$C" "$D" || fail TEST_LAYER_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
+ restart TEST_LAYER_REMOVED "$1"
 }
 # CarPlay Maps v1.5.5 is complete: the release's main layer, the base and both home tiles at the v1.5.5 build
 v155_done(){
@@ -93,6 +113,7 @@ case "$ACTION" in
  status)
   say "V170_PACKAGE=v1.7.0-e WIRELESS_BUILD=$BUILD"
   if [ -e "$B" ];then say V170_RESTART_PENDING=yes;fi
+  if test_layer;then say "V170_TEST_LAYER=$FOUND";fi
   if v16;then say "V170_V16_LAYER=$FOUND";fi
   if v155_done;then say V170_CARPLAY_MAPS=v1.5.5;else say V170_CARPLAY_MAPS=not-complete;fi
   owl status;exit 0;;
@@ -103,7 +124,6 @@ esac
 say "V170_ACTION=$ACTION PACKAGE=v1.7.0-e"
 [ -n "$BUILD" ] && [ -s "$V155/actions.sh" ] && [ -s "$V16/actions.sh" ] || fail INCOMPLETE_SD_COPY_THE_WHOLE_ZIP
 if [ "$ACTION" != recover-wireless ];then [ ! -e "$B" ] || fail RESTART_THE_UNIT_FIRST;fi
-if test_layer;then fail V168_TEST_LAYER_INSTALLED_REMOVE_IT_WITH_ITS_OWN_SD_FIRST;fi
 case "$ACTION" in
  remove-wireless)
   owl_present || { say V170_WIRELESS_NOT_INSTALLED;exit 0; }
@@ -119,6 +139,7 @@ case "$ACTION" in
  uninstall|restore-oem)
   # wireless first: it changed the same boot files as the home tiles
   if owl_present;then owl_remove uninstall "restart the unit with the phones off, then run the same action again";exit 0;fi
+  if test_layer;then test_layer_remove "restart the unit with the phones off, then run the same action again";exit 0;fi
   idle
   if [ "$ACTION" = restore-oem ] && v16;then
    step "complete OEM restore of the v1.6.x installation ($FOUND)"
@@ -176,6 +197,7 @@ if [ "$(st "$OWR")" = installed ];then
  exit 0
 fi
 idle
+if test_layer;then test_layer_remove "restart the unit with the phones off, then run INSTALL again";exit 0;fi
 if v16;then
  step "take the v1.6.x wireless layer off ($FOUND); this can take several restarts"
  run /bin/ksh "$V16/actions.sh" base-uninstall "$V16" || fail V16_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
