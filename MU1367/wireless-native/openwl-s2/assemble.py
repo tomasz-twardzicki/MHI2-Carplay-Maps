@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build the openwl stage 3 SD folder and ZIP. Usage: assemble.py TOOLCHAIN_DIR BASE_TEST5_R3_ZIP OUT_DIR (fresh)"""
+"""Build the openwl stage 3 SD folder and ZIP. Usage: assemble.py TOOLCHAIN_DIR BASE_TEST5_R3_ZIP OUT_DIR (fresh) STEADY_BRIDGE
+STEADY_BRIDGE: the AID bridge from build-bridge.py; the layer puts it in place of CarPlay Maps' own (openwl-s3-r5, car test 2026-12-18)."""
 import hashlib, os, shlex, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 H = Path(__file__).resolve().parent
 TC, BASE, OUT = (Path(x).resolve() for x in sys.argv[1:4])
-VERSION = "v1.7.0-e"   # the wireless layer of CarPlay Maps v1.7.0-e (MU1367/wireless-native/v170)
+STEADY = Path(sys.argv[4]).resolve()
+VERSION = "v1.7.0-e"   # the wireless layer of CarPlay Maps v1.7.0-e (MU1367/wireless-native/v170); openwl-s3-r5 was this with its own name
+STEADY_SHA = "64a0bc9dac89d154237c358ea9fec1e3e326bf81099fb9d8024faa1fbfd53523"   # build-bridge.py, -DALTSCREEN_STEADY_PTS
 ROOT = "carplay-mu1367-openwl-s2"   # kept from stage 2: the installer archives its uninstalled snapshot
 UPSTREAM = "27a9c6a"
 sha = lambda b: hashlib.sha256(b).hexdigest()
@@ -89,10 +92,12 @@ assert {"cluster_enable", "cluster_map", "cluster_retake_ms"} <= set(card.conf_k
 assert bt["airplayd.conf"].count(b"\nprio_main = 0\n") == 1
 # s3-r3 logs: the loop that forwards touches ran at 10 with the HMI and stalled up to 2.6 s; 13 is the receiver's own default
 bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nprio_main = 0\n", b"\nprio_main = 13\n")
-# s3-r4 drive with the tuning overlay: a full picture every 20 frames gave the AID map more detail with no drops or stalls
-# (150 froze it in s3-r2, 10 smudged it in s3-r3)
+# a full picture every 5 frames, as the factory AID encoder (nv_frames_per_gop 5), with the steady-PTS bridge below: openwl-s3-r5
+# drive 2026-12-18 "almost perfect" (20 alone: better, not perfect, s3-r4; 150 froze it, s3-r2; 10 with the old bridge smudged it, s3-r3)
 assert bt["airplayd.conf"].count(b"\nalt_keyframe_frames = 10\n") == 1
-bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nalt_keyframe_frames = 10\n", b"\nalt_keyframe_frames = 20\n")
+bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nalt_keyframe_frames = 10\n", b"\nalt_keyframe_frames = 5\n")
+# keyframe_min_ms 100 lets every 5th frame through up to 50 fps
+assert bt["airplayd.conf"].count(b"\nkeyframe_min_ms = 100\n") == 1
 bt["airplayd.conf"] += b"# MU1367 stage 3: the phone's map goes to the installed CarPlay Maps cluster path\ncluster_enable = yes\ncluster_map = yes\ncluster_retake_ms = 300\n"
 bt["wlcpd.conf"] += b"# MU1367 stage 3: turn guidance, song info and cover for the CarPlay Maps HMI readers\nrg_mailbox_path = /ramdisk/wcp-rg/latest.bin\nrg_mailbox_component = 1\nwcp_dir = /ramdisk/wcp-rg\nnow_playing = yes\n"
 probe = (TC / "wlcp/prebuilt/libwlcp_bthook_probe.so").read_bytes()
@@ -128,6 +133,9 @@ copy("/mnt/app/eso/hmi/lsd/jars/" + GUIDE, guide, 644)
 copy("/mnt/app/eso/hmi/lsd/jars/" + AUDIO, audio, 644)
 copy("/mnt/app/eso/hmi/lsd/jars/" + TILE, tile, 644)
 copy("/mnt/app/carplay-mu1367-wireless-media/wireless-artwork-fetch", fetch, 755, 'absent "$2" || check "$2" ' + FETCH_SHA)
+# the AID bridge of the installed CarPlay Maps, whichever build: the snapshot gives back its exact bytes (also used on cable)
+steady = STEADY.read_bytes(); assert sha(steady) == STEADY_SHA
+copy("/mnt/app/carplaymaps/altscreen-most-bridge", steady, 755, 'regular "$2"')
 merge = '/bin/sh "$P/merge-openwl.sh" %s "$(target "$1")" "$2"'
 rows.append(("/mnt/app/eso/hmi/lsd/config/bundles.properties", 644, 'regular "$2"', merge % "bundles"))
 rows.append(("/mnt/app/eso/hmi/lsd/lsd.sh", 755, 'regular "$2" && /bin/ksh -n "$2"', merge % "lsd" + ' && /bin/ksh -n "$2"'))
@@ -181,6 +189,7 @@ for f in H.iterdir():
 (src / "mu1367-port.patch").write_bytes(subprocess.run(["git", "-C", str(TC / "wlcp"), "diff", "--binary", UPSTREAM, "--", ".", ":!prebuilt"], check=True, capture_output=True).stdout)
 assert b"wlcpd/wlcp_np.c" in (src / "mu1367-port.patch").read_bytes(), "new source files need: git add -N"
 shutil.copy2(TC.parents[1] / "MHI2-UI-Tune/patches/01-home-carplay/audio-tile/src/com/uitune/tile/NowPlayingTile.java", src)
+shutil.copy2(STEADY.parent / "src/altscreen_most_bridge.c", src / "altscreen_most_bridge-steady.c")   # the bridge's full source
 shutil.copy2(TC / "wlcp/LICENSE", src)
 shutil.copy2(TC / "wlcp/NOTICE", src)
 (L / "SHA256SUMS").write_text("".join("%s  %s\n" % (sha(f.read_bytes()), f.relative_to(sd)) for f in sorted(sd.rglob("*")) if f.is_file()))

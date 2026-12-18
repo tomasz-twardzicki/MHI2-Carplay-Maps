@@ -122,12 +122,16 @@ class T(unittest.TestCase):
         with host.zipfile.ZipFile(host.BASE) as z: self.put(R + "/control.sh", z.read("Custom/carplay_mu1367_health/control.sh"))
         shutil.copy2(self.p / "verify", self.put(R + "/verify"))
         self.put(R + "/VERSION", b"MU1367-health-v168t5-b2a829e02bb7\n"); self.put(R + "/BACKUPS_READY")
-        tg = ["mnt/app/carplaymaps/libcpmap-wcp-tap.so", "mnt/app/carplaymaps/wireless-receiver-exec"]
-        for k, t in zip(keys, tg): self.put(R + "/backup/" + k, b"before " + k.encode()); self.put(t, b"after " + k.encode())
-        idx = lambda pre: "".join("%s %s\n" % (k, host.sha(pre + k.encode()) if i < 2 else "MISSING") for i, k in enumerate(keys)).encode()
-        for n, pre in (("backup", b"before "), ("installed", b"after ")):
-            self.put(R + "/%s.index" % n, idx(pre)); self.put(R + "/%s.index.sha256" % n, host.sha(idx(pre)).encode() + b"\n")
-        self.put(R + "/STATE", b"installed\n"); return tg
+        tg = {"k00": "mnt/app/carplaymaps/libcpmap-wcp-tap.so", "k01": "mnt/app/carplaymaps/wireless-receiver-exec", "k07": host.BRIDGE}
+        before, after = {}, {}
+        for k, t in tg.items():
+            before[k] = b"before " + k.encode(); self.put(R + "/backup/" + k, before[k])
+            after[k] = (self.r / t).read_bytes() if k == "k07" else b"after " + k.encode()   # k07: the bridge the base already holds
+            self.put(t, after[k])
+        idx = lambda d: "".join("%s %s\n" % (k, host.sha(d[k]) if k in d else "MISSING") for k in keys).encode()
+        for n, d in (("backup", before), ("installed", after)):
+            self.put(R + "/%s.index" % n, idx(d)); self.put(R + "/%s.index.sha256" % n, host.sha(idx(d)).encode() + b"\n")
+        self.put(R + "/STATE", b"installed\n"); return [tg["k00"], tg["k01"]]
 
     def test_a_test5_layer_is_taken_off_by_its_own_controller_then_v16_goes(self):
         self.base("test5"); self.put("mnt/app/carplay-mu1367-wireless-native-v165t2/STATE", b"installed\n"); tg = self.seed_test5()

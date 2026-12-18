@@ -16,6 +16,9 @@ receiver, GPL-3.0). Tested in one car on K4525; P4521 is untested with wireless.
 It refuses unknown or changed files (including a changed saved controller), and a unit with a phone connected.
 AID 790 is not supported by v1.7.0-e.
 
+While wireless CarPlay is installed, its layer also replaces the part of CarPlay Maps that sends the map to the
+cluster (steadier map timing, also used on cable). Removing the wireless layer puts the original back.
+
 ## Install
 
 1. Extract the whole ZIP to the root of a FAT32 SD card that holds nothing else. Put it in the unit.

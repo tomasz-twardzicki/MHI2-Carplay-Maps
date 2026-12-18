@@ -1,7 +1,7 @@
 {
  "package": "v1.7.0-e",
  "profile": "MU1367/791",
- "wireless_build": "MU1367-v1.7.0-e-ffe6ac654085",
+ "wireless_build": "MU1367-v1.7.0-e-eeaf4bca43ae",
  "inputs": {
   "v1.5.5": "13ffc6915af415f0904e1f43fea32c1978ce57412dc75a18e5717f056ec1692f",
   "v1.6.7-e (Custom/ nested, removal only)": "c262dd53523e2bd812c4769eeda139540c4ee3a84fc41bf5aee5dd3dcdb887f5"

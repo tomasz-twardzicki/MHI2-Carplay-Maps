@@ -15,14 +15,20 @@ Experimental. CarPlay Maps v1.5.5 plus native wireless CarPlay, installed and re
 
 ## Wireless settings, from the test drives
 
-- Cluster map: a full picture every 20 frames (`alt_keyframe_frames = 20`). 10 left the map smudged, 150 made it
-  start late and freeze.
+- Cluster map: a full picture every 5 frames (`alt_keyframe_frames = 5`), as the car's own navigation sends to the
+  cluster. 20 was better but not perfect, 150 made the map start late and freeze.
+- Cluster map: the program that forwards the map to the cluster stamps each frame from the car's own clock, a fixed
+  0.1 s ahead, instead of from the phone's clock, as the car's navigation encoder does. It is CarPlay Maps' own
+  bridge (v1.5.5 source) with that one change. The wireless layer puts it in place of the v1.5.5 bridge and puts the
+  original back when it is removed, so while wireless CarPlay is installed it is also used on **cable**.
+  Drive test (openwl-s3-r5, same layer): "almost perfect".
 - The receiver's control loop runs at priority 13, its own default. At the template's 10 it waited behind the rest
   of the unit for up to 2.6 s, which made touch lag.
 
 ## Unchanged
 
-The v1.5.5 installers, CarPlay layers and home tiles are byte-identical to the published v1.5.5. The v1.6.7-e
+The v1.5.5 installers, CarPlay layers and home tiles on the card are byte-identical to the published v1.5.5 (the
+wireless layer swaps only the AID bridge on the unit, see above). The v1.6.7-e
 `Custom/` folder is included unchanged, only to take a v1.6.x layer off. Only the Toolbox menus and the SD entry
 scripts are new, plus the `carplay_mu1367_v170` step runner and the wireless layer.
 
@@ -36,4 +42,6 @@ scripts are new, plus the `carplay_mu1367_v170` step runner and the wireless lay
 - The home map tile's helper crashes when the tile closes and leaves a core dump in `/mnt/ota/system/core`
   (UI-Tune, open, harmless so far).
 - Day/night on the latest iOS releases: as in v1.5.5.
+- Seen in the r5 drive: the home map tile once ignored touch until it was refreshed; CarPlay touch now and then reacts
+  late; tapping the CarPlay home/menu button often starts Siri instead (a late "release" reads as a long press).
 - Removing the wireless layer deletes its pairing records: pair the phone again after a reinstall.

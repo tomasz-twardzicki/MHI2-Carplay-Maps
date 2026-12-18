@@ -14,6 +14,7 @@ CAR_JARS = ["UITuning", "VCMenu", "CarPlayMU1367Guidance", "CarPlayMU1367Audio",
 LSD, BUN = "mnt/app/eso/hmi/lsd/lsd.sh", "mnt/app/eso/hmi/lsd/config/bundles.properties"
 CONN, WRAP = "mnt/system/etc/eso/production/connectivity.json", "mnt/ota/btstack_wrap.sh"
 OLD = "Custom/carplay_mu1367_wireless_native/"
+BRIDGE = "mnt/app/carplaymaps/altscreen-most-bridge"   # the layer puts the steady-PTS bridge here
 
 
 def car_lsd():
@@ -33,8 +34,8 @@ def bases():
     stock = (FW / "stock-bundles").read_bytes(); conn = (FW / "connectivity.json").read_bytes()
     with zipfile.ZipFile(BASE) as z: wrap = z.read(OLD + "payload/btstack_wrap.sh")
     patched = conn.replace(b'"exec":"/eso/bin/apps/btstack"', b'"exec":"/mnt/ota/btstack_wrap.sh"')
-    return {"car": {LSD: car_lsd(), BUN: stock, CONN: conn},
-            "test5": {LSD: old_merge("lsd", car_lsd()), BUN: old_merge("bundles", stock), CONN: patched, WRAP: wrap}}
+    return {"car": {LSD: car_lsd(), BUN: stock, CONN: conn, BRIDGE: b"v1.5.5 bridge stand-in\n"},
+            "test5": {LSD: old_merge("lsd", car_lsd()), BUN: old_merge("bundles", stock), CONN: patched, WRAP: wrap, BRIDGE: b"test5 bridge stand-in\n"}}
 
 
 BASES = bases()
@@ -71,7 +72,7 @@ class T(unittest.TestCase):
 
     def base(self, name):
         shutil.rmtree(self.r, ignore_errors=True)
-        for path, data in BASES[name].items(): self.put(path, data).chmod(0o755 if path in (LSD, WRAP) else 0o644)
+        for path, data in BASES[name].items(): self.put(path, data).chmod(0o755 if path in (LSD, WRAP, BRIDGE) else 0o644)
         self.put("ifs/lsd.jxe", b"x"); self.put("mnt/app/carplaymaps/PROFILE", b"MU1367/791\n"); self.put("btname", b"other"); self.put("btpid", b"100\n")
         self.put("mnt/app/eso/bin/apps/btstack", (FW / "stock-btstack").read_bytes())
         u = self.put("mnt/app/armle/sbin/uaputl", UAPUTL); u.chmod(0o755)
@@ -207,7 +208,9 @@ class T(unittest.TestCase):
         conf = lambda n: dict(l.split(" = ", 1) for l in (self.p / "payload" / n).read_text().splitlines() if l[:1] != "#" and " = " in l)
         a, w = conf("airplayd.conf"), conf("wlcpd.conf")
         self.assertEqual((a["cluster_enable"], a["cluster_map"], w["now_playing"], w["wcp_dir"], w["rg_mailbox_path"]), ("yes", "yes", "yes", "/ramdisk/wcp-rg", "/ramdisk/wcp-rg/latest.bin"))
-        self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"]), ("1", "20", "13"))   # 150 froze the AID map (s3-r2), 10 smudged it (s3-r3)   # the wireless reader ignores every other component
+        self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"], a["keyframe_min_ms"]), ("1", "5", "13", "100"))   # 5 with the steady bridge: s3-r5
+        self.base("car"); self.act("install"); self.assertEqual((self.r / BRIDGE).read_bytes(), (self.p / "payload/altscreen-most-bridge").read_bytes())
+        self.assertTrue(os.access(self.r / BRIDGE, os.X_OK)); self.act("uninstall"); self.original()   # 150 froze the AID map (s3-r2), 10 smudged it (s3-r3)   # the wireless reader ignores every other component
 
     def test_steps_are_gated_and_the_password_is_never_logged(self):
         self.base("car"); self.act("check", False); self.act("install"); self.act("check", False); self.act("radio-test", False); self.act("arm", False); self.act("keep", False)
