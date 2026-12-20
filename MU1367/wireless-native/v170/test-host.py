@@ -30,6 +30,9 @@ done
 echo MU1367_OEM_RESET_ALREADY_COMPLETE_REBOOT_IF_NEEDED
 '''
 TILE = '#!/bin/ksh\nS=$(cat $CPMAP_TEST_ROOT/tiles 2>/dev/null || echo not-installed);echo "UITUNE_%s_STATE=$S"\n'
+P1A_UNINSTALL = ('[ "$2" != uninstall ] || { M=$CPMAP_TEST_ROOT;echo "p1a uninstall" >> $M/calls;echo removed > $M/mnt/app/ui-tuning/01-audio-tile/STATE;'
+                 'rm -f $M/mnt/app/eso/hmi/lsd/jars/UITuning.jar;echo UITUNE_P1A_REMOVED_REBOOT_REQUIRED;exit 0; }\n')
+P1A_JAR = b"p1a-7 jar stand-in"
 
 
 class T(unittest.TestCase):
@@ -45,7 +48,7 @@ class T(unittest.TestCase):
         (g / "actions.sh").write_text(V155)
         shutil.copy2(CARD / "sd-card/Custom/carplay_mu1367_guidance_v3/release-versions.sh", g)
         for n, k in (("01-audio-tile", "P1A"), ("02-map-tile", "MAP")):
-            (c / "ui_tuning" / n).mkdir(parents=True); (c / "ui_tuning" / n / "control.sh").write_text(TILE % k)
+            (c / "ui_tuning" / n).mkdir(parents=True); (c / "ui_tuning" / n / "control.sh").write_text(TILE.replace("\nS=", "\n" + (P1A_UNINSTALL if k == "P1A" else "") + "S=", 1) % k)
         v = c / "carplay_mu1367_v16_removal/Custom/carplay_mu1367_input_profile"; v.mkdir(parents=True); (v / "actions.sh").write_text(V16)
 
     def tearDown(self): host.T.tearDown(self)
@@ -200,6 +203,49 @@ class T(unittest.TestCase):
         self.assertIn("MU1367_OEM_RESTORED", self.run_("restore-oem")); self.start()
         self.assertIn("V170_NOTHING_LEFT_TO_DO", self.run_("restore-oem"))
         self.assertEqual(self.calls(), ["v16 base-restore-oem", "v155 restore-oem", "v155 restore-oem"])
+
+    def tile(self, entry):
+        """a media tile whose record says installed; entry=False: a v1.5.5 install already wrote lsd.sh back without it"""
+        self.put("mnt/app/ui-tuning/01-audio-tile/STATE", b"installed\n"); self.put("mnt/app/eso/hmi/lsd/jars/UITuning.jar", P1A_JAR)
+        self.put("mnt/app/ui-tuning/01-audio-tile/control.sh", b"JAR_SHA=%s\n" % host.sha(P1A_JAR).encode()); self.put("tiles", b"drift\n")
+        if not entry:
+            lsd = self.r / host.LSD; lsd.write_text(lsd.read_text().replace("$BASE_DIR/lsd/jars/UITuning.jar:", ""))
+        return self.r / "mnt/app/ui-tuning/01-audio-tile/STATE", self.r / "mnt/app/eso/hmi/lsd/jars/UITuning.jar"
+
+    def test_a_stuck_media_tile_record_is_closed_then_v155_and_wireless_install(self):
+        self.base("car", v155=True); st, jar = self.tile(False)
+        out = self.run_("install"); self.assertIn("V170_MEDIA_TILE_RECORD_CLOSED", out); self.assertIn("CARPLAY_MAPS_STEP_DONE", out)
+        self.assertEqual(st.read_text(), "removed\n"); self.assertFalse(jar.exists()); self.assertEqual(self.calls(), ["v155 install"])
+        self.start(); self.to_complete(); self.assertEqual(self.calls(), ["v155 install"])
+
+    def test_a_stuck_media_tile_no_longer_blocks_restore_oem_or_uninstall(self):
+        for action in ("restore-oem", "uninstall"):
+            with self.subTest(action):
+                self.base("car", v155=True); st, jar = self.tile(False)
+                self.assertIn("V170_MEDIA_TILE_RECORD_CLOSED", self.run_(action)); self.assertEqual(st.read_text(), "removed\n")
+                self.assertEqual(self.calls()[-1], "v155 " + action); self.start()
+
+    def test_a_stuck_tile_with_an_unknown_jar_is_refused_and_kept(self):
+        self.base("car", v155=True); st, jar = self.tile(False); jar.write_bytes(b"someone else's"); s = self.snap()
+        self.assertIn("UNKNOWN_UITUNING_JAR_PRESERVED", self.run_("install", False)); self.assertEqual(self.snap(), s); self.assertEqual(self.calls(), [])
+
+    def test_an_installed_media_tile_is_taken_off_before_the_v155_layers(self):
+        self.base("car", v155=True); st, jar = self.tile(True)
+        out = self.run_("install"); self.assertIn("UITUNE_P1A_REMOVED", out); self.assertNotIn("RECORD_CLOSED", out)
+        self.assertEqual(self.calls(), ["p1a uninstall", "v155 install"])
+        self.base("car", v155=True); self.tile(True)[1].unlink(); self.put("tiles", b"installed\n")   # v1.5.5 complete: nothing to take off (stand-in JAR: unknown to the wireless check)
+        self.assertIn("V170_RESTART_REQUIRED=WIRELESS_INSTALLED", self.run_("install")); self.assertEqual(self.calls(), [])
+
+    def test_recover_wireless_on_a_removed_record_has_nothing_to_do(self):
+        self.base("car", v155=True); self.to_complete(); self.run_("remove-wireless"); self.start(); s = self.snap()
+        self.assertIn("V170_WIRELESS_NOT_INSTALLED", self.run_("recover-wireless")); self.assertEqual(self.snap(), s); self.assertFalse(self.restarted())
+
+    def test_a_boot_file_the_wireless_merge_refuses_stops_before_any_record(self):
+        self.base("car", v155=True); lsd = self.r / host.LSD; t = lsd.read_text()
+        boot = [l for l in t.splitlines(True) if "-Xbootclasspath/p:" in l][0]; lsd.write_text(t.replace(boot, boot + boot)); s = self.snap()
+        out = self.run_("install", False); self.assertIn("V170_WIRELESS_CANNOT_MERGE=lsd", out); self.assertIn("NOTHING_CHANGED", out)
+        self.assertEqual(self.snap(), s); self.assertFalse((self.r / "mnt/app/carplay-mu1367-openwl-s2").exists())
+        self.assertEqual((self.sd / "Log/cpmap-v170/lsd-refused.sh").read_text(), lsd.read_text())
 
     def test_status_and_logs_change_nothing(self):
         self.base("car"); s = self.snap(); self.run_("status"); self.run_("logs"); self.assertEqual(self.snap(), s); self.assertFalse(self.restarted())

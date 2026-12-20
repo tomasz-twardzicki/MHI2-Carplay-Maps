@@ -13,6 +13,24 @@ Experimental. CarPlay Maps v1.5.5 plus native wireless CarPlay, installed and re
 - **One removal path**: *Remove latest update only* and *RESTORE OEM* take the wireless layer off first, then work as
   in v1.5.5 (or as in v1.6.7-e on a unit that still has a v1.6.x layer).
 
+## Installer fixes from a tester's unit
+
+- **Home media tile and a second v1.5.5 install.** The v1.5.5 layers write their own boot file. When they ran over an
+  installed media tile, they dropped the tile's entry from it, but the tile's record still said "installed". After
+  that, INSTALL stopped at `MEDIA_TILE_INSTALL_FAILED` and RESTORE OEM at `MEDIA_TILE_REMOVAL_FAILED_RUN_RECOVER`.
+  - INSTALL now takes the tile off before the v1.5.5 layers run. v1.5.5 puts it back as its last step but one.
+  - A unit already in this state is repaired by INSTALL, RESTORE OEM and *Remove latest update*: the tile's unused
+    JAR is removed and its record is set to "removed". It is never repaired if the JAR is not the one the tile installed.
+- **Wireless boot files are checked first.** Before the wireless step takes its snapshot, it checks that it can merge
+  this unit's `lsd.sh` and `bundles.properties`. If it cannot, it stops with
+  `WIRELESS_CANNOT_READ_THIS_BOOT_FILE_NOTHING_CHANGED_SEND_THE_LOG_FOLDER` and leaves no wireless record on the unit.
+  A copy of both files goes to `Log/cpmap-v170/`. Before, this showed up as `OPENWL_FAIL=GENERATE_k22` and left a
+  record behind that blocked the next runs.
+- **Recover an interrupted wireless step** on a wireless layer that is already removed now reports that wireless is
+  not installed. It used to fail with `INSTALLED_RECEIPT_CORRUPT`.
+- A removed or interrupted wireless record of this same build no longer blocks a reinstall after an OEM restore
+  (`PREVIOUS_BASELINE_CHANGED`).
+
 ## Wireless settings, from the test drives
 
 - Cluster map: a full picture every 5 frames (`alt_keyframe_frames = 5`), as the car's own navigation sends to the

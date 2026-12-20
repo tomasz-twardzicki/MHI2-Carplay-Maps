@@ -99,6 +99,44 @@ v155_done(){
  /bin/ksh "$UIT/02-map-tile/control.sh" - status > "$TMP" 2>&1
  grep -q '^UITUNE_MAP_STATE=installed$' "$TMP"
 }
+P1A=$APP/ui-tuning/01-audio-tile
+P1A_JAR=$APP/eso/hmi/lsd/jars/UITuning.jar
+LSD=$APP/eso/hmi/lsd/lsd.sh
+BUN=$APP/eso/hmi/lsd/config/bundles.properties
+entries(){ awk 'index($0,"$BASE_DIR/lsd/jars/UITuning.jar"){n++} END{print n+0}' "$LSD"; }
+# The v1.5.5 layers write their own lsd.sh. Run over an installed media tile, they drop its UITuning entry while its record
+# still says installed, and the tile's install and uninstall both refuse (a tester's unit, 2026-12-18).
+tiles_before_v155(){
+ [ "$(st "$P1A")" = installed ] && [ -f "$LSD" ] || return 0
+ case "$(entries)" in
+  0)
+   # finish the uninstall the base layers half did: the entry is already gone; the JAR off, the record removed
+   SAVED=$(awk -F= '$1=="JAR_SHA"{print $2;exit}' "$P1A/control.sh" 2>/dev/null)
+   [ "${#SAVED}" = 64 ] || fail MEDIA_TILE_CONTROLLER_MISSING_PRESERVED
+   [ ! -e "$P1A_JAR" ] || "$OWL/verify" "$P1A_JAR" "$SAVED" || fail UNKNOWN_UITUNING_JAR_PRESERVED
+   [ ! -e "$P1A_JAR.uitune-new" ] && [ ! -e "$LSD.uitune-new" ] || fail MEDIA_TILE_STALE_STAGE_PRESERVED
+   [ -n "$M" ] || mount -uw /mnt/app || fail APP_REMOUNT
+   rm -f "$P1A_JAR" && echo removed > "$P1A/STATE.new" && mv "$P1A/STATE.new" "$P1A/STATE" && sync || fail MEDIA_TILE_RECORD
+   say "V170_MEDIA_TILE_RECORD_CLOSED (its boot entry was already gone)";;
+  1)
+   # install only: take it off by its own uninstall before the layers write lsd.sh; v1.5.5 puts it back as its step 11
+   [ "$1" = install ] || return 0
+   step "home media tile: off before the v1.5.5 layers write lsd.sh, put back at the end"
+   run /bin/ksh "$UIT/01-audio-tile/control.sh" - uninstall || fail MEDIA_TILE_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS;;
+  *) fail MORE_THAN_ONE_UITUNING_ENTRY_PRESERVED;;
+ esac
+}
+# the boot files the wireless layer merges, read only, before it takes its snapshot; a copy goes to the SD log
+boot_files(){
+ if [ -n "$OUT" ];then cp "$LSD" "${OUT%/*}/lsd-$1.sh" 2>/dev/null;cp "$BUN" "${OUT%/*}/bundles-$1.properties" 2>/dev/null;sync;fi
+}
+merge_ok(){
+ for K in lsd:$LSD bundles:$BUN;do
+  rm -f "$TMP.merge"
+  /bin/sh "$OWL/merge-openwl.sh" "${K%%:*}" "${K#*:}" "$TMP.merge" >/dev/null 2>&1 || { rm -f "$TMP.merge";say "V170_WIRELESS_CANNOT_MERGE=${K%%:*}";return 1; }
+ done
+ rm -f "$TMP.merge"
+}
 owl(){ run /bin/ksh "$OWL/actions.sh" "$1" "$OWL"; }
 owl_present(){ case "$(st "$OWR")" in absent|removed) return 1;;esac;return 0; }
 owl_remove(){
@@ -129,7 +167,8 @@ case "$ACTION" in
   owl_present || { say V170_WIRELESS_NOT_INSTALLED;exit 0; }
   owl_remove uninstall "restart the unit. CarPlay Maps v1.5.5 stays; INSTALL puts wireless CarPlay back";exit 0;;
  recover-wireless)
-  [ -d "$OWR" ] || { say V170_WIRELESS_NOT_INSTALLED;exit 0; }
+  # a removed record (or one that never reached its receipt) has nothing to recover
+  [ -d "$OWR" ] && [ "$(st "$OWR")" != removed ] || { say V170_WIRELESS_NOT_INSTALLED;exit 0; }
   owl_remove recover "restart the unit; INSTALL puts wireless CarPlay back";exit 0;;
  wireless-retry)
   [ "$(st "$OWR")" = installed ] && [ "$(cat "$OWR/VERSION" 2>/dev/null)" = "$BUILD" ] || fail RUN_INSTALL_FIRST
@@ -146,6 +185,7 @@ case "$ACTION" in
    run /bin/ksh "$V16/actions.sh" base-restore-oem "$V16" || fail V16_OEM_RESTORE_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
   else
    [ "$ACTION" = uninstall ] && v16 && fail V16_LAYER_INSTALLED_USE_RESTORE_OEM_OR_INSTALL
+   tiles_before_v155 "$ACTION"
    step "CarPlay Maps v1.5.5: $ACTION"
    run /bin/ksh "$V155/actions.sh" "$ACTION" "$V155" || fail "CARPLAY_MAPS_${ACTION}_FAILED_KEEP_THIS_SD_AND_ITS_LOGS"
   fi
@@ -204,10 +244,12 @@ if v16;then
  restart V16_LAYER_REMOVED "restart the unit with the phones off, then run INSTALL again";exit 0
 fi
 if ! v155_done;then
+ tiles_before_v155 install
  step "CarPlay Maps v1.5.5, several layers"
  run /bin/ksh "$V155/actions.sh" install "$V155" || fail CARPLAY_MAPS_INSTALL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
  restart CARPLAY_MAPS_STEP_DONE "restart the unit with the phones off, then run INSTALL again";exit 0
 fi
 step "wireless CarPlay: install"
-owl install || fail WIRELESS_INSTALL_FAILED
+merge_ok || { boot_files refused;fail WIRELESS_CANNOT_READ_THIS_BOOT_FILE_NOTHING_CHANGED_SEND_THE_LOG_FOLDER; }
+owl install || { boot_files failed;fail WIRELESS_INSTALL_FAILED; }
 restart WIRELESS_INSTALLED "restart the unit with the phones off, then run INSTALL again"

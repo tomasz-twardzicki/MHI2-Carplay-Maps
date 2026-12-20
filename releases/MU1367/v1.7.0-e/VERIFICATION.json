@@ -1,6 +1,6 @@
 {
  "package": "CarPlay_Maps_VC_MU1367_791_v1.7.0-e.zip",
- "sha256": "c07e6e6be38bf81493198369485b1ac5572211d4c8d61c01ae5b81a3fbf2fda7",
+ "sha256": "269b282b1882b2616f5bc5cd811733cb64ca8646bdc19753f4e08ba4d771b9c4",
  "wireless_build": "MU1367-v1.7.0-e-62fcd4d7538f",
  "date": "2026-12-18",
  "aid_bridge": {
@@ -21,21 +21,28 @@
   "openwl-s2/build-bridge.py: the recipe rebuilds the v1.5.5 AID bridge 6007a385 (compiler name masked); steady bridge built twice, identical, imports resolve in the factory libc",
   "openwl-s2/test-bridge.py: BRIDGE_STEADY_PASS (host, jittery ring input: every frame delivered, PTS step >= 1/40 s, never late against the PCR, bounded lead, no pts-rebase)",
   "openwl-s2/test-host.py: 10/10 (install/uninstall byte-exact on both bases incl. the bridge swap, every write failure and power cut, refusals, gates; reinstall after a removed or interrupted record of the same build with changed files: fails on eeaf4bca43ae with PREVIOUS_BASELINE_CHANGED, passes here)",
-  "v170/test-host.py: 12/12 (step runner with the real wireless layer: v1.5.4 to complete, v1.6.x first, a v1.6.8-e test5 layer taken off by its real saved controller then v1.6.x, earlier build replaced, missed check start, hotspot off, trial without keep, fall back and retry, removal paths, refusals, read-only status)",
   "openwl-s2/test-qnx.py: OPENWL_S2_QNX_PASS (firmware ksh/awk, ARM verifier, QNX QEMU)",
-  "v170/test-qnx.py: V170_QNX_PASS (step runner under firmware ksh/grep/cat with stand-in installers)",
-  "car: the same wireless payload as openwl-s3-r5, installed over r4 in one car (K4525) on 2026-12-18 and kept; user: almost perfect. The controller's set-aside rule changed after that drive (host and QEMU tested only)"
+  "car: the same wireless payload as openwl-s3-r5, installed over r4 in one car (K4525) on 2026-12-18 and kept; user: almost perfect. The controller's set-aside rule changed after that drive (host and QEMU tested only)",
+  "v170/test-host.py: 18/18 (the 12 earlier cases plus: a stuck media tile record closed, then v1.5.5 and wireless install to complete; the same on restore-oem and uninstall; a stuck tile with an unknown JAR refused, nothing changed; an installed tile taken off before the v1.5.5 layers and left alone when v1.5.5 is complete; recover-wireless on a removed record does nothing; a boot file the wireless merge refuses stops before any wireless record, copy on the SD)",
+  "v170/test-qnx.py: V170_QNX_PASS (firmware ksh/grep/cat/awk in QNX QEMU: stand-in installers, a stuck media tile record closed, the real merge-openwl.sh dry run)",
+  "v170-tile-rescue/test-host.py: 4/4 (the rescue overlay for the previous ZIP c07e6e6b)"
  ],
  "not_tested": [
   "this ZIP's step runner in a car (the wireless layer itself ran as openwl-s3-r5)",
   "the real v1.5.5 and v1.6.7-e installers driven by the step runner (stand-ins in the tests; byte-identical to their published, tested versions)",
   "the v1.6.8-e test-layer removal under firmware ksh with the ARM verifier (host test only)",
   "cable CarPlay with the steady-PTS bridge in a car",
-  "P4521 with wireless"
+  "P4521 with wireless",
+  "the media-tile handling against the real v1.5.5 P1a controller on a unit (its uninstall is the one v1.5.5 restore-oem already runs)"
  ],
  "replaces": {
-  "sha256": "8b867de02ef9bab3909e34c182efcba1e6cc9cb1f4f9947a8a43026d2d4de31b",
-  "wireless_build": "MU1367-v1.7.0-e-eeaf4bca43ae",
-  "reason": "wireless install failed with PREVIOUS_BASELINE_CHANGED when an earlier removed or interrupted wireless record of the same build was on the unit and CarPlay Maps had been reinstalled since"
+  "sha256": "c07e6e6be38bf81493198369485b1ac5572211d4c8d61c01ae5b81a3fbf2fda7",
+  "wireless_build": "MU1367-v1.7.0-e-62fcd4d7538f",
+  "reason": "a tester's unit: a v1.5.5 reinstall over an installed home media tile left its record installed without its lsd.sh entry, which blocked INSTALL and RESTORE OEM; a boot file the wireless merge refuses (GENERATE_k22) left a wireless record that blocked the next runs; recover-wireless failed on a removed record. Wireless layer unchanged.",
+  "earlier": {
+   "sha256": "8b867de02ef9bab3909e34c182efcba1e6cc9cb1f4f9947a8a43026d2d4de31b",
+   "wireless_build": "MU1367-v1.7.0-e-eeaf4bca43ae",
+   "reason": "wireless install failed with PREVIOUS_BASELINE_CHANGED when an earlier removed or interrupted wireless record of the same build was on the unit and CarPlay Maps had been reinstalled since"
+  }
  }
 }
