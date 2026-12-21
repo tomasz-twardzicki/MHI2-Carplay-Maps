@@ -24,19 +24,29 @@ def once(text, old, new):
 def steady_source(s):
     """PTS from the bridge's own MOST clock, as the factory encoder stamps from its own 90 kHz clock: each frame a fixed
     lead (PTS_TARGET_LEAD_90K) ahead of the PCR when it is queued, at least 1/40 s after the previous one (alt_fps 40).
-    The phone's timestamps are no longer used, so its clock cannot drift against the MOST clock (pts-rebase)."""
+    The phone's timestamps are no longer used, so its clock cannot drift against the MOST clock (pts-rebase).
+    v1.7.1-e: never earlier than the time the queued packets and this frame take on the 12.288 Mbit/s link, plus 25 ms
+    (cable drive 2026-12-19: a 116 KB frame behind a queue of 1135 packets, 139 ms, came after its 100 ms PTS: a cut frame)."""
     assert sha(s.encode()) == SOURCE_SHA
-    s = once(s, "#define PTS_MIN_LEAD_90K 4500ULL\n", "#define PTS_MIN_LEAD_90K 4500ULL\n#define STEADY_PTS_MIN_STEP_90K 2250ULL\n")
+    s = once(s, "#define PTS_MIN_LEAD_90K 4500ULL\n", "#define PTS_MIN_LEAD_90K 4500ULL\n#define STEADY_PTS_MIN_STEP_90K 2250ULL\n#define STEADY_PTS_LINK_MARGIN_90K 2250ULL\n")
     s = once(s, "    if (media_timestamp_ntp) {\n        if (g_media_origin_ntp == 0) {",
              "#ifdef ALTSCREEN_STEADY_PTS\n    pts = next_transport_pts_origin();\n"
+             "    {\n        uint64_t link = ((uint64_t)queue_count(&g_queue) + annexb_size / 184U + 2U) * TRANSPORT_TICKS_NUMERATOR /\n"
+             "                        TRANSPORT_TICKS_DENOMINATOR + STEADY_PTS_LINK_MARGIN_90K;\n"
+             "        if (pts < (uint64_t)g_transport_clock_90k + link) { pts = (uint64_t)g_transport_clock_90k + link; ++g_steady_link_late; }\n"
+             "    }\n"
              "    if (g_last_pts && pts < g_last_pts + STEADY_PTS_MIN_STEP_90K) pts = g_last_pts + STEADY_PTS_MIN_STEP_90K;\n"
              "#else\n    if (media_timestamp_ntp) {\n        if (g_media_origin_ntp == 0) {")
     s = once(s, "              ((now_us - g_local_origin_us) * 90ULL) / 1000ULL;\n    }\n",
              "              ((now_us - g_local_origin_us) * 90ULL) / 1000ULL;\n    }\n#endif\n")
     s = once(s, '#ifndef ALTSCREEN_AA_SINGLE_IDR\n    cpmap_log_fprintf(stderr, CPMAP_BRIDGE_LOG_LIMIT, "bridge: intro-policy=%s\\n",',
-             '#ifdef ALTSCREEN_STEADY_PTS\n    cpmap_log_fprintf(stderr, CPMAP_BRIDGE_LOG_LIMIT, "bridge: pts-mode=steady lead=%llu min-step=%llu\\n",\n'
-             '            (unsigned long long)PTS_TARGET_LEAD_90K, (unsigned long long)STEADY_PTS_MIN_STEP_90K);\n#endif\n'
+             '#ifdef ALTSCREEN_STEADY_PTS\n    cpmap_log_fprintf(stderr, CPMAP_BRIDGE_LOG_LIMIT, "bridge: pts-mode=steady lead=%llu min-step=%llu link-margin=%llu\\n",\n'
+             '            (unsigned long long)PTS_TARGET_LEAD_90K, (unsigned long long)STEADY_PTS_MIN_STEP_90K,\n'
+             '            (unsigned long long)STEADY_PTS_LINK_MARGIN_90K);\n#endif\n'
              '#ifndef ALTSCREEN_AA_SINGLE_IDR\n    cpmap_log_fprintf(stderr, CPMAP_BRIDGE_LOG_LIMIT, "bridge: intro-policy=%s\\n",')
+    s = once(s, "static uint64_t g_last_pts;\n", "static uint64_t g_last_pts;\nstatic unsigned long g_steady_link_late;\n")
+    s = once(s, '"queue_hi_total=%lu pts_step_max=%llu\\n",', '"queue_hi_total=%lu pts_step_max=%llu link_late=%lu\\n",')
+    s = once(s, "            (unsigned long long)g_diag_max_pts_step);\n", "            (unsigned long long)g_diag_max_pts_step, g_steady_link_late);\n")
     return s
 
 

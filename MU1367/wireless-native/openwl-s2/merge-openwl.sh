@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Read-only transformation of lsd.sh / bundles.properties: the old wireless stack out, the one-shot OPENWL block in.
+# Read-only transformation of lsd.sh / bundles.properties: the old wireless stack out, the OPENWL block in.
 set -e
 kind=$1;input=$2;output=$3
 test "$input" != "$output"
@@ -28,28 +28,15 @@ lsd)
   if(bad||block||beg!=ends||launches!=1||!insert||insert>j9||kept=="")exit 9
   for(row=1;row<=NR;row++){
    if(row==insert){
-    print "# OPENWL_BEGIN one-shot trial: HMI_TRIAL is deleted before the JAR is used, so the next start is clean"
-    print "# KEEP: every start, until three starts in a row end within 3 minutes; then KEEP is removed (way out without a screen or SSH)"
+    print "# OPENWL_BEGIN wireless CarPlay HMI package, every start while the layer is on (ENABLED); removed by its uninstall"
     print "OPENWL="
     print "OWP=/mnt/persist/wlcp"
     print "OWJ=$BASE_DIR/lsd/jars/@JAR@"
     print "OWG=$BASE_DIR/lsd/jars/@GUIDE@"
     print "OWA=$BASE_DIR/lsd/jars/@AUDIO@"
     print "OWT=$BASE_DIR/lsd/jars/@TILE@"
-    print "if [[ ${RUN_MODE} != \"swdl\" ]] && [ -r \"$OWJ\" ] && [ -r \"$OWG\" ] && [ -r \"$OWA\" ] && [ -r \"$OWT\" ]; then"
-    print " if [ -e $OWP/KEEP ]; then"
-    print "  OWN=0; [ -e $OWP/STARTS ] && read OWN < $OWP/STARTS"
-    print "  case \"$OWN\" in 0) OWN=1;; 1) OWN=2;; 2) OWN=3;; *) OWN=;; esac"
-    print "  if [ -n \"$OWN\" ] && ( echo $OWN > $OWP/STARTS ) 2>/dev/null; then"
-    print "   OPENWL=\"$OWJ:$OWG:$OWA:$OWT:\""
-    print "   ( PATH=/proc/boot:/bin:/usr/bin:$PATH; sync; sleep 180 && [ \"$(cat $OWP/STARTS)\" = $OWN ] && rm -f $OWP/STARTS ) </dev/null >/dev/null 2>&1 &"
-    print "  else"
-    print "   ( PATH=/proc/boot:/bin:/usr/bin:$PATH; echo 1 > $OWP/FELL_BACK; rm -f $OWP/KEEP $OWP/STARTS; sync ) >/dev/null 2>&1"
-    print "  fi"
-    print " elif [ -e $OWP/HMI_TRIAL ]; then"
-    print "  ( PATH=/proc/boot:/bin:/usr/bin:$PATH; rm -f $OWP/HMI_TRIAL; sync ) >/dev/null 2>&1"
-    print "  [ -e $OWP/HMI_TRIAL ] || OPENWL=\"$OWJ:$OWG:$OWA:$OWT:\""
-    print " fi"
+    print "if [[ ${RUN_MODE} != \"swdl\" ]] && [ -e $OWP/ENABLED ] && [ -r \"$OWJ\" ] && [ -r \"$OWG\" ] && [ -r \"$OWA\" ] && [ -r \"$OWT\" ]; then"
+    print " OPENWL=\"$OWJ:$OWG:$OWA:$OWT:\""
     print "fi"
     print "( echo \"hmi=${OPENWL:-off}\" > /ramdisk/openwl-hmi ) 2>/dev/null"
     print "BOOTCLASSPATH=\"$BOOTCLASSPATH -Xbootclasspath/p:${OPENWL}" kept "\""

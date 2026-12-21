@@ -1,0 +1,49 @@
+{
+ "package": "CarPlay_Maps_VC_MU1367_791_v1.7.1-e.zip",
+ "sha256": "8ea30c4a6223cde6c3ffcf6a6a9ce6218a88ff7d5875f71c7fab978cb9c4ea74",
+ "wireless_build": "MU1367-v1.7.1-e-23e162c3cae4",
+ "date": "2026-12-21",
+ "receiver_source": {
+  "tree": "MHI2-unit-captures/toolchain/wlcp-v171, branch mu1367-v171, commit c8aa594",
+  "upstream": "96de83c (WL 202612201429, release v2.2.2)",
+  "airplayd": "306e38108f2cbc0f7893e9f190148eaa666a1a25f9f967491214a4f17c7d0bee",
+  "wlcpd": "0864800c9e74577f3d0266febd5643f6573b682fb78b664aa0fd9009c7f361cb",
+  "wlcp-bonjour": "336cfc4cb2a1b1074e9b786b2b71b57ada8042d48f31a24653b974cf4b92f5eb",
+  "libwlcp_bthook_bridge.so": "2ab85a638c1d5e37d405829d4cfd2ccac32cb2e70fb8e3eef794d7730745ce89",
+  "pmcp-wl.jar": "f5ae0688470dcf3b6f27dd96273a4578e8f604f0348a0c23e5d63e4a096db574"
+ },
+ "aid_bridge": {
+  "stock_reproduced": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f",
+  "stock_rebuild_sha256": "d1ccfb79697a55f42cfb5f767d028b11eefa11906e50f740577a9075714ecedc",
+  "compared_with_compiler_name_masked": true,
+  "steady_sha256": "eb3b51728f6c417bd471a20d0e55d13c6c7b517a457302040c760c4db2b80fff",
+  "source_sha256": "97bd75fe5532955973af87a3739a370740de1294da2eec25ec32260c848ca55a",
+  "patched_source_sha256": "1af78fc969b64325b3440f7eaaee83cf3973478eb62e0d66318896262e7e2311",
+  "flags": [
+   "-DALTSCREEN_STEADY_PTS"
+  ],
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "image_id": "sha256:93b565ff63ba51c470c1a1e70a6d16607d36df502dfb20ae63a69911f8529bea"
+ },
+ "passed": [
+  "wlcp-v171 ./test.sh: ALL TESTS PASSED (incl. airplayd 16 passed, 2 skipped: the new map control port and tap guard tests)",
+  "wlcp-v171 hmi/build.sh: WL_BUILD_OK with WL_HOST_TESTS_PASS 535, WL_CP_TESTS_PASS 3349, BT_HOST_TESTS_PASS 1077, BTRE_HOST_TESTS_PASS 486, TestApp 443 checks",
+  "package.py self-check: every installer from v1.5.5, the nested v1.6.7-e Custom/ and the wireless build byte-identical",
+  "openwl-s2/build-bridge.py: the recipe rebuilds the v1.5.5 AID bridge 6007a385 (compiler name masked); steady bridge with the link-time floor built twice, identical",
+  "openwl-s2/test-bridge.py: BRIDGE_STEADY_PASS (now with a burst of three 110 KB frames: every frame complete on the link by its PTS, min end lead 2107 ticks; link_late > 0)",
+  "openwl-s2/test-host.py: 11/11 (install/uninstall byte-exact on both bases, every write failure and power cut, refusals, wireless on every start while ENABLED, upgrade keeps the pairing, guard unit lines: name, icon up to 8 KB, driver side)",
+  "openwl-s2/test-qnx.py: OPENWL_S2_QNX_PASS (firmware ksh/awk/ls in QNX QEMU: install, upgrade with pairing kept, uninstall, fault, interruption on both bases; g_unit lines; wrapper with ENABLED and the crash guard)",
+  "v171/test-host.py: 17/17 (step runner with the real wireless layer: upgrade from an earlier build keeps the pairing, a kept pairing goes with removal, wireless-retry gone)",
+  "v171/test-qnx.py: V171_QNX_PASS (firmware ksh/grep/cat/awk: stand-in installers, upgrade step, real merge-openwl.sh dry run)"
+ ],
+ "not_tested": [
+  "anything new in this release in a car: A2DP/HFP drop, VW icon and name, right-hand-drive dock, steering-wheel zoom over 7032, tap guard, the link-time PTS floor, upgrade over a real v1.7.0-e unit",
+  "whether the phone's Bluetooth audio reconnects by itself after a wireless session",
+  "the real v1.5.5 and v1.6.7-e installers driven by the step runner (stand-ins; byte-identical to their published, tested versions)",
+  "P4521 with wireless"
+ ],
+ "replaces_for_testers": {
+  "sha256": "269b282b1882b2616f5bc5cd811733cb64ca8646bdc19753f4e08ba4d771b9c4",
+  "wireless_build": "MU1367-v1.7.0-e-62fcd4d7538f"
+ }
+}

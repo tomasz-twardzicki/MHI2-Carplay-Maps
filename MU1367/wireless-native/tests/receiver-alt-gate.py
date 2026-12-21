@@ -101,9 +101,9 @@ mv ifs.bin fat/
     docker=['docker','--context','colima-cpmap-rgi','run','--rm','--pull=never','--network=none','-i','-v',str(out)+':/w','-w','/w']
     with (out/'prepare.log').open('w') as f:subprocess.run(docker+['cpmap-qnx65-sdp','sh','/w/prepare.sh'],stdout=f,stderr=subprocess.STDOUT,check=True)
     with (out/'qemu.log').open('wb') as f:
-        proc=subprocess.Popen(docker+['cpmap-qemu-arm','timeout','120','qemu-system-arm','-M','virt','-m','1024','-cpu','cortex-a15','-bios','/w/u-boot.bin','-drive','file=fat:rw:/w/fat,format=raw,media=disk','-nic','none','-display','none','-serial','stdio'],stdin=subprocess.PIPE,stdout=f,stderr=subprocess.STDOUT)
+        proc=subprocess.Popen(docker+['cpmap-qemu-arm','timeout',str(globals().get('QEMU_TIMEOUT',120)),'qemu-system-arm','-M','virt','-m','1024','-cpu','cortex-a15','-bios','/w/u-boot.bin','-drive','file=fat:rw:/w/fat,format=raw,media=disk','-nic','none','-display','none','-serial','stdio'],stdin=subprocess.PIPE,stdout=f,stderr=subprocess.STDOUT)
         def expect(token,offset=0):
-            deadline=time.monotonic()+100
+            deadline=time.monotonic()+globals().get('QEMU_TIMEOUT',120)-20
             while time.monotonic()<deadline and proc.poll() is None:
                 at=(out/'qemu.log').read_bytes().find(token,offset)
                 if at>=0:return at+len(token)

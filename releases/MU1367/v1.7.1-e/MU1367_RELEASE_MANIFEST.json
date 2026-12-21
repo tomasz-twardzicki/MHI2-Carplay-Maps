@@ -1,0 +1,27 @@
+{
+ "package": "v1.7.1-e",
+ "profile": "MU1367/791",
+ "wireless_build": "MU1367-v1.7.1-e-23e162c3cae4",
+ "inputs": {
+  "v1.5.5": "13ffc6915af415f0904e1f43fea32c1978ce57412dc75a18e5717f056ec1692f",
+  "v1.6.7-e (Custom/ nested, removal only)": "c262dd53523e2bd812c4769eeda139540c4ee3a84fc41bf5aee5dd3dcdb887f5"
+ },
+ "unchanged_from_inputs": [
+  "Custom/ of v1.5.5",
+  "Custom/carplay_mu1367_v16_removal/Custom/ of v1.6.7-e",
+  "Custom/carplay_mu1367_openwl (wireless build)"
+ ],
+ "changed": [
+  "RUN_*.sh",
+  "Toolbox/scripts/cpmap_suite_{install,uninstall,restore-oem}.sh",
+  "Toolbox/scripts/cpmap_v171_*.sh",
+  "Toolbox/GEM/carplay-maps-vc{,-recovery,-wireless,-experimental}.esd",
+  "Toolbox/GEM/openwl-wireless.esd",
+  "START_HERE.md",
+  "RELEASE-NOTES.md",
+  "FILES_SHA256.json"
+ ],
+ "added": [
+  "Custom/carplay_mu1367_v171"
+ ]
+}

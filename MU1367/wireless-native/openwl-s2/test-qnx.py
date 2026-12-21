@@ -77,10 +77,14 @@ for B in car test5;do
  sum "$M/%s" > /ramdisk/lsd-$B
  /bin/ksh -n "$M/%s" || die lsd-syntax
  cp "$M/%s" /ramdisk/lsd-merged
- : > "$M/mnt/persist/wlcp/CHECK_OK";mkdir -p "$M/ramdisk/sd"
- CPMAP_TEST_SD=$M/ramdisk/sd /bin/ksh $P/actions.sh radio-test $P > /ramdisk/radio-out 2>&1 || { cat /ramdisk/radio-out;die radio-test; }
- cat /ramdisk/radio-out;case "$(cat /ramdisk/radio-out)" in *SECRET*|*expression*) die radio-output;;esac
- [ -e "$M/mnt/persist/wlcp/RADIO_OK" ] || die radio-flag
+ [ -e "$M/mnt/persist/wlcp/ENABLED" ] && [ -e "$M/mnt/persist/wlcp/HFP_DROP_ON" ] || die install-flags
+ # upgrade: off like uninstall, the pairing stays for the next install
+ mkdir -p "$M/mnt/persist/wlcp/pairing";echo KEYS > "$M/mnt/persist/wlcp/pairing/keys";: > "$M/mnt/persist/wlcp/KEEP"
+ /bin/ksh $P/actions.sh upgrade $P || die upgrade-$B
+ [ -e "$M/mnt/persist/wlcp/KEPT_FOR_UPGRADE" ] && [ -e "$M/mnt/persist/wlcp/pairing/keys" ] && [ ! -e "$M/mnt/persist/wlcp/ENABLED" ] && [ ! -e "$M/mnt/app/wlcp" ] || die upgrade-kept-$B
+ originals $B
+ /bin/ksh $P/actions.sh install $P || die install-after-upgrade-$B
+ [ "$(cat "$M/mnt/persist/wlcp/pairing/keys")" = KEYS ] && [ ! -e "$M/mnt/persist/wlcp/KEPT_FOR_UPGRADE" ] && [ ! -e "$M/mnt/persist/wlcp/KEEP" ] || die pairing-after-upgrade-$B
  /bin/ksh $P/actions.sh uninstall $P || die uninstall-$B
  originals $B
  V=$M/mnt/app/carplay-mu1367-openwl-s2/VERSION;echo MU1367-openwl-s2-r3-000000000000 > $V
@@ -88,9 +92,9 @@ for B in car test5;do
  /bin/ksh $P/actions.sh uninstall $P || die "uninstall-after-r2-$B"
  originals $B
  [ ! -e "$M/mnt/app/wlcp" ] && [ ! -e "$M/mnt/persist/wlcp" ] || die leftovers-$B
- if CPMAP_TEST_FAIL_AFTER_KEY=k20 /bin/ksh $P/control.sh install $P;then die fault;fi
+ if CPMAP_TEST_FAIL_AFTER_KEY=k17 /bin/ksh $P/control.sh install $P;then die fault;fi
  originals $B
- if CPMAP_TEST_INTERRUPT_AFTER_KEY=k21 /bin/ksh $P/control.sh install $P;then die interrupt;fi
+ if CPMAP_TEST_INTERRUPT_AFTER_KEY=k18 /bin/ksh $P/control.sh install $P;then die interrupt;fi
  R=$M/mnt/app/carplay-mu1367-openwl-s2
  /bin/ksh $R/control.sh recover $R || die recover-$B
  originals $B
@@ -118,11 +122,21 @@ for J in %s;do : > /ramdisk/app/jars/lsd/jars/$J;done
 hmi(){ RUN_MODE=normal BOOTCLASSPATH=a BASE_DIR=/mnt/app/jars /bin/ksh /ramdisk/block > /ramdisk/hmi-out 2>&1
  if grep -q pmcp-wl /ramdisk/hmi-out;then GOT=on;else GOT=off;fi;echo "S2_HMI $GOT"
  [ $GOT = $1 ] || { cat /ramdisk/hmi-out;die hmi-trial; }; }
-hmi off;: > $W/HMI_TRIAL;hmi on;hmi off
-: > $W/KEEP;hmi on;hmi on;hmi on;hmi off;[ ! -e $W/KEEP ] || die keep-left;rm -f $W/FELL_BACK
+hmi off;: > $W/ENABLED;hmi on;hmi on;hmi on;rm -f $W/ENABLED;hmi off
+# the unit's name, icon and driver side after the identity lines (icon path moved to RAM: the image's /etc is read only)
+awk '/^g_unit\\(\\) \\{/{p=1} p{gsub("/etc/eso/media/","/ramdisk/");print} p&&/^}/{exit}' $P/payload/wlcp-guard.sh > /ramdisk/unit-part
+. /ramdisk/unit-part
+u(){ g_unit $1 > /ramdisk/unit-out;GOT=$(awk '{printf "%%s;", $0}' /ramdisk/unit-out);echo "S3_UNIT $1 $GOT";[ "$GOT" = "$2" ] || die "unit-$1"; }
+u wd "name = Volkswagen;"
+u ap "name = Volkswagen;"
+icon(){ awk -v n=$1 'BEGIN{for(i=0;i<n;i++)printf "x"}' > /ramdisk/carplay_oemicon.png; }
+icon 5266;echo CPDS1 > /ramdisk/cpmap-driver-side.state;echo 2 >> /ramdisk/cpmap-driver-side.state
+u ap "name = Volkswagen;oem_icon_file = /ramdisk/carplay_oemicon.png;oem_icon_label = Volkswagen;right_hand_drive = yes;"
+icon 8193
+u ap "name = Volkswagen;right_hand_drive = yes;"
 mkdir -p /ramdisk/gate-persist/wlcp /ramdisk/app/wlcp/bt
 # a neutral library: the real one clears the variables that the stand-in prints
-for F in bridge probe;do cp /proc/boot/gate.so /mnt/app/wlcp/bt/libwlcp_bthook_$F.so;done
+cp /proc/boot/gate.so /mnt/app/wlcp/bt/libwlcp_bthook_bridge.so
 echo 'exit 0' > /mnt/app/wlcp/bt/wlcp-guard.sh
 bt(){ /bin/ksh $P/payload/btstack_wrap.sh -x 1 > /ramdisk/bt-out 2>/dev/null; }
 # a file, not $(): the 90 s survival timer would keep a pipe open
@@ -130,21 +144,17 @@ want(){ bt;GOT=$(cat /ramdisk/bt-out);echo "S2_WRAPPER $GOT";[ "$GOT" = "$1" ] |
 boot(){ rm -rf /ramdisk/wlcp; }
 BR="BT bridge libwlcp_bthook_bridge.so -x 1"
 want "BT plain none -x 1"
-: > $W/BT_PROBE
-want "BT probe libwlcp_bthook_probe.so -x 1"
-want "BT plain none -x 1"
-: > $W/ENABLED;: > $W/BT_TRIAL
+: > $W/ENABLED
 want "$BR"
-[ ! -e $W/BT_TRIAL ] || die trial-not-cleared
 want "BT plain none -x 1"
 [ -e /ramdisk/wlcp/bt-off ] || die crash-guard
-boot;want "BT plain none -x 1"
-: > $W/KEEP
 boot;want "$BR"
 boot;want "$BR"
+rm -f $W/ENABLED;boot;want "BT plain none -x 1"
 echo OPENWL_S2_QNX_PASS
 ''' % (host.JAR, host.LSD, host.LSD, host.LSD, " ".join(host.JARS))
 spec = importlib.util.spec_from_file_location("fixture", H.parent / "tests/receiver-alt-gate.py"); fx = importlib.util.module_from_spec(spec); spec.loader.exec_module(fx)
 fx.SOURCE = "int fixture_no_receiver_execution;\n"; fx.EXTRA_FILES = extra; fx.IFS_EXTRA = ifs; fx.RUN_SCRIPT = script; fx.PASS_MARKER = "OPENWL_S2_QNX_PASS"
-fx.EVIDENCE = dict(build=(p / "VERSION").read_text().strip(), scope="install/uninstall/fault/interruption on both bases, firewall rule insertion, real wrapper with a stand-in btstack; no daemon, radio or HMI ran")
+fx.QEMU_TIMEOUT = 300   # v1.7.1-e: the upgrade round per base made the run longer than the default 120 s
+fx.EVIDENCE = dict(build=(p / "VERSION").read_text().strip(), scope="install/upgrade/uninstall/fault/interruption on both bases, guard unit lines, firewall rule insertion, real wrapper with a stand-in btstack; no daemon, radio or HMI ran")
 sys.argv = [sys.argv[0], *rest]; fx.main()

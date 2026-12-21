@@ -3,8 +3,9 @@
 """Host test of the steady-PTS bridge (openwl-s3-r5): test-bridge.py V155E_INTEGRATION_DIR OUT_DIR (fresh, under $HOME)
 Builds the v1.5.5 bridge and the steady one for the host (file output) in the v1.5.5 test image, feeds both the same
 wireless-like frames through the shared ring (phone timestamps every 66.7 ms, arrival every 60 ms with a 400 ms Wi-Fi
-stall and a burst of 4 every 25 frames) and reads the PTS of every frame against the transport clock of its first packet."""
-import importlib.util, json, os, subprocess, sys
+stall and a burst of 4 every 25 frames; v1.7.1-e: the burst after every second stall is three 110 KB frames) and reads the PTS
+of every frame against the transport clock of its first packet, and of its last one (the frame must be complete by its PTS)."""
+import importlib.util, json, os, re, subprocess, sys
 from pathlib import Path
 
 H = Path(__file__).resolve().parent
@@ -40,21 +41,27 @@ def inside(o, syn):
         rng = random.Random(5); base = 1000 << 32; sent = 0
         for n in range(1, 151):
             idr = n % 13 == 1
-            _, vcl = hs.access_unit(idr, 3000 if idr else 900, rng, with_ps=False)
+            big = n % 50 in (1, 2, 3)                                # a 116 KB P frame behind a full queue (cable drive 2026-12-19)
+            _, vcl = hs.access_unit(idr, 110000 if big else 3000 if idr else 900, rng, with_ps=False)
             ntp = base + (n * (1 << 32)) // 15                       # the phone renders every 66.7 ms
             put(2, b"".join(struct.pack(">I", len(x)) + x for x in [hs.AUD] + vcl), n, ntp); sent += 1
             k = n % 25
             time.sleep(0.4 if k == 0 else 0 if k in (1, 2, 3) else 0.06)   # a Wi-Fi stall, then the frames it held back
         time.sleep(1.5); b.terminate(); b.wait(timeout=10); log.close()
-        ts = open(out, "rb").read(); frames = []
+        ts = open(out, "rb").read(); frames = []; ends = []; last = None
         for i in range(0, len(ts) - 187, 188):
             q = ts[i:i + 188]
-            if q[0] != 0x47 or not q[1] & 0x40 or ((q[1] & 0x1f) << 8 | q[2]) != 0x11: continue
+            if q[0] != 0x47 or ((q[1] & 0x1f) << 8 | q[2]) != 0x11: continue
+            if not q[1] & 0x40:
+                last = i; continue
+            if frames and last is not None: ends.append(frames[-1][0] - (45000 + (last // 188) * 705 // 64))
             afc = (q[3] >> 4) & 3; off = 4 + (1 + q[4] if afc & 2 else 0); d = q[off:]
             if d[:3] != b"\0\0\1" or not d[7] & 0x80: continue
             pts = ((d[9] >> 1) & 7) << 30 | d[10] << 22 | (d[11] >> 1) << 15 | d[12] << 7 | d[13] >> 1
             frames.append((pts, pts - (45000 + (i // 188) * 705 // 64)))
-        return {"sent": sent, "frames": frames, "log": open("/tmp/%s.log" % name).read()}
+            last = i
+        if frames and last is not None: ends.append(frames[-1][0] - (45000 + (last // 188) * 705 // 64))
+        return {"sent": sent, "frames": frames, "ends": ends, "log": open("/tmp/%s.log" % name).read()}
 
     r = {n: run("%s/%s" % (o, n), n) for n in ("stock", "steady")}
     json.dump(r, open("%s/result.json" % o, "w"))
@@ -82,8 +89,15 @@ def main():
     check("pts-mode=steady lead=9000 min-step=2250" in s["log"] and "pts-mode" not in r["stock"]["log"], "only the steady build says so in its log")
     check(len(f) == s["sent"], "every frame reaches the output")
     check(min(steps) >= STEP, "PTS rises by at least 1/40 s per frame (min %d)" % min(steps))
-    check(min(leads) >= MIN_LEAD, "no frame is late against the PCR (min lead %d)" % min(leads))
-    check(max(leads) <= LEAD + 4 * STEP + 2000, "latency stays bounded after a burst (max lead %d)" % max(leads))
+    small = [x[1] for k, x in enumerate(f) if (k + 1) % 50 not in (1, 2, 3, 4, 5, 6, 7, 8)]   # past the big burst
+    # behind a full queue a frame starts later than its lead; there the end check below is what counts
+    check(min(small) >= MIN_LEAD, "no frame outside the big burst is late against the PCR (min lead %d)" % min(small))
+    check(max(small) <= LEAD + 4 * STEP + 2000, "latency stays bounded after a burst (max lead %d)" % max(small))
+    check(min(s["ends"]) >= 0, "every frame is complete on the link by its PTS (min end lead %d)" % min(s["ends"]))
+    late = [int(x) for x in re.findall(r"link_late=(\d+)", s["log"])]
+    check(late and max(late) > 0,
+          "the big frames were stamped after their link time (link_late > 0)")
+    print("stock: min end lead %d" % min(r["stock"]["ends"]))
     check("pts-rebase" not in s["log"], "no pts-rebase")
     st = [x[1] for x in r["stock"]["frames"]]
     check(max(st) - min(st) > max(leads) - min(leads), "the v1.5.5 bridge follows the phone clock (lead range %d against %d)" % (max(st) - min(st), max(leads) - min(leads)))
