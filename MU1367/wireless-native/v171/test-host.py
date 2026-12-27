@@ -24,6 +24,7 @@ esac
 '''
 V16 = '''#!/bin/ksh
 M=$CPMAP_TEST_ROOT;echo "v16 $1" >> $M/calls
+if [ -e $M/v16changed ] && [ "$1" != base-recover ];then echo MU1367_WIRELESS_FAIL=INSTALLED_FILES_CHANGED_USE_RECOVER;echo MU1367_RELEASE_1_6_5_E_TEST2_FAIL=WIRELESS_RESTORE_FAILED_KEEP_SNAPSHOT;exit 1;fi
 for D in $M/mnt/app/carplay-mu1367-profile-790-v167 $M/mnt/app/carplay-mu1367-wireless-native-v165t2;do
  if [ "$(cat $D/STATE 2>/dev/null)" = installed ];then echo removed > $D/STATE;echo "V167_RESTORED=${D##*/}";exit 0;fi
 done
@@ -33,6 +34,11 @@ TILE = '#!/bin/ksh\nS=$(cat $CPMAP_TEST_ROOT/tiles 2>/dev/null || echo not-insta
 P1A_UNINSTALL = ('[ "$2" != uninstall ] || { M=$CPMAP_TEST_ROOT;echo "p1a uninstall" >> $M/calls;echo removed > $M/mnt/app/ui-tuning/01-audio-tile/STATE;'
                  'rm -f $M/mnt/app/eso/hmi/lsd/jars/UITuning.jar;echo UITUNE_P1A_REMOVED_REBOOT_REQUIRED;exit 0; }\n')
 P1A_JAR = b"p1a-7 jar stand-in"
+
+
+TPMS = (b'# TPMS K4525 BEGIN\ncase "$BOOTCLASSPATH" in\n  *-Xbootclasspath/p:*) BOOTCLASSPATH="$BOOTCLASSPATH:$BASE_DIR/lsd/jars/MHI2TpmsTemperature.jar" ;;\n'
+        b'  *) BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/MHI2TpmsTemperature.jar" ;;\nesac\n# TPMS K4525 END\n')
+assert host.sha(TPMS) == "cc9ac6530504809b213690c715aeef8e7e52c6cf28f9bb2a4a05a50a68acab38"
 
 
 class T(unittest.TestCase):
@@ -100,6 +106,90 @@ class T(unittest.TestCase):
         self.assertIn("CARPLAY_MAPS_STEP_DONE", self.run_("install")); self.start()
         self.to_complete()
         self.assertEqual(self.calls(), ["v16 base-uninstall", "v16 base-uninstall", "v155 install"])
+
+    def test_two_v16_wireless_layers_the_top_one_goes_first(self):
+        """the AID 790 overlay test 3 tester (2026-12-22): v163t2 and v165t2 both installed; the v1.6.7-e removal refuses that"""
+        TG = ' k00) echo "$M/mnt/app/carplaymaps/a";;\n k01) echo "$M/mnt/app/carplaymaps/b";;\n k02) echo "$M/mnt/app/eso/hmi/lsd/lsd.sh";;\n'
+        def ctl(n, u, r): return '#!/bin/ksh\necho "%s $1" >> $CPMAP_TEST_ROOT/calls\ntarget(){ case "$1" in\n%s *) return 1;;esac; }\nif [ "$1" = uninstall ];then\n%s\nelse\n%s\nfi\n' % (n, TG, u, r)
+        refuse = "echo MU1367_WIRELESS_FAIL=INSTALLED_FILES_CHANGED_USE_RECOVER;exit 1"
+        unknown = "echo MU1367_WIRELESS_FAIL=UNKNOWN_CHANGED_TARGET_PRESERVED;exit 1"
+        ok = "echo removed > $2/STATE;echo MU1367_WIRELESS_UNINSTALLED"
+        def seed(a, b, ra=unknown, rb=unknown):
+            c = {"v163t2": ctl("v163t2", a, ra), "v165t2": ctl("v165t2", b, rb)}
+            rel = self.sd / "Custom/carplay_mu1367_v16_removal/Custom/carplay_mu1367_release"; rel.mkdir(parents=True, exist_ok=True)
+            (rel / "compatibility.sh").write_text("KEYS=x\nwireless_controller(){ case \"$1\" in\n" + "".join(
+                " carplay-mu1367-wireless-native-%s) echo %s;;\n" % (n, host.sha(x.encode())) for n, x in c.items()) + " *) return 1;;esac; }\n")
+            self.base("test5")
+            for n, x in c.items():
+                R = "mnt/app/carplay-mu1367-wireless-native-%s/" % n
+                self.put(R + "STATE", b"installed\n"); self.put(R + "control.sh", x.encode()); shutil.copy2(self.p / "verify", self.put(R + "verify"))
+                self.put(R + "backup.index", ("k00 %s\nk01 %s\nk02 MISSING\n" % (host.sha(b"orig a"), host.sha(b"orig b"))).encode())
+                self.put(R + "backup/k02", b"saved lsd " + n.encode())
+                self.put(R + "installed.index", ("k00 %s\nk01 %s\nk02 %s\n" % (host.sha(n.encode()), host.sha(n.encode()), host.sha(n.encode()))).encode())
+            self.put("mnt/app/carplaymaps/a", b"v163t2"); self.put("mnt/app/carplaymaps/b", b"v165t2"); self.put("mnt/app/eso/hmi/lsd/lsd.sh", b"edited lsd")
+            (self.r / "calls").unlink(missing_ok=True)
+        seed(refuse, ok)
+        out = self.run_("install"); self.assertIn("V171_NOT_THE_TOP_LAYER=carplay-mu1367-wireless-native-v163t2", out); self.assertIn("V16_LAYER_REMOVED", out)
+        self.assertEqual(self.calls(), ["v163t2 uninstall", "v165t2 uninstall"]); self.start()
+        self.assertIn("V16_LAYER_REMOVED", self.run_("install")); self.assertEqual(self.calls()[-1], "v16 base-uninstall")   # one left: the v1.6.7-e path
+        seed(refuse, refuse, ok)   # attempt 1 on that unit: both refuse uninstall; recover takes a mix of originals and own files
+        out = self.run_("install"); self.assertIn("V16_LAYER_REMOVED", out); self.assertIn("v165t2 (uninstall refused, nothing changed)", out)
+        self.assertEqual(self.calls(), ["v163t2 uninstall", "v165t2 uninstall", "v163t2 recover"])
+        seed(refuse, refuse); self.put("mnt/app/carplay-mu1367-profile-790-test3/STATE", b"installed\n")   # a 790 overlay layer goes first
+        out = self.run_("install"); self.assertNotIn("V171_V16_WIRELESS_LAYERS", out); self.assertEqual(self.calls(), ["v16 base-uninstall"])
+        seed(refuse, ok); self.put("mnt/app/carplay-mu1367-wireless-native-v165t2/control.sh", b"edited"); s = self.snap()
+        self.assertIn("CHANGED_WIRELESS_CONTROLLER_PRESERVED_carplay-mu1367-wireless-native-v165t2", self.run_("install", False))
+        self.assertEqual((self.snap(), self.calls(), self.restarted()), (s, [], False))
+        seed("echo MU1367_WIRELESS_FAIL=RESTORE_INCOMPLETE_RETRY_SAVED_RECOVER;exit 1", ok)   # a failure after writing: never try the next one
+        self.assertIn("V16_LAYER_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS_carplay-mu1367-wireless-native-v163t2", self.run_("restore-oem", False))
+        self.assertEqual(self.calls(), ["v163t2 uninstall"])
+        seed(refuse, refuse); s = self.snap()
+        out = self.run_("uninstall", False); self.assertIn("MULTIPLE_V16_WIRELESS_LAYERS_NONE_ON_TOP", out); self.assertFalse(self.restarted())
+        self.assertEqual(self.calls(), ["v163t2 uninstall", "v165t2 uninstall", "v163t2 recover", "v165t2 recover"])
+        for x in ("V171_LAYER_FILES=carplay-mu1367-wireless-native-v163t2 STATE=installed installed=1 original=0 other=2",
+                  "V171_LAYER_FILES=carplay-mu1367-wireless-native-v165t2 STATE=installed installed=1 original=0 other=2"): self.assertIn(x, out)
+        log = (self.sd / "Log/cpmap-v171/uninstall.log").read_text()
+        self.assertIn("V171_FILE=carplay-mu1367-wireless-native-v163t2 k00 installed %s /mnt/app/carplaymaps/a" % host.sha(b"v163t2"), log)
+        self.assertIn("V171_FILE=carplay-mu1367-wireless-native-v165t2 k02 other %s /mnt/app/eso/hmi/lsd/lsd.sh" % host.sha(b"edited lsd"), log)
+        self.assertIn("V171_RECORD=carplay-mu1367-wireless-native-v163t2/STATE installed", log)
+        L = self.sd / "Log/cpmap-v171"
+        self.assertEqual(((L / "lsd-multi.sh").read_bytes(), (L / "original-carplay-mu1367-wireless-native-v163t2-lsd.sh").read_bytes()), (b"edited lsd", b"saved lsd v163t2"))
+        self.assertNotIn("V171_FILE", out); keep = lambda d: {k: v for k, v in d.items() if not any(x in k for x in ("Log/", "calls", "ramdisk/cpmap-v171"))}
+        self.assertEqual(keep(self.snap()), keep(s))
+
+    def test_a_tpms_mod_lsd_entry_comes_out_only_when_the_rest_is_a_layers_own_lsd(self):
+        """attempt 3 on the tester's unit (2026-12-22): lsd.sh = v163t2's merge + the TPMS mod's block, the only changed file"""
+        TG = ' k00) echo "$M/mnt/app/eso/hmi/lsd/lsd.sh";;\n'
+        lsd = "mnt/app/eso/hmi/lsd/lsd.sh"; R = "mnt/app/carplay-mu1367-wireless-native-%s/"
+        def seed(head, block):
+            u = 'grep -q "TPMS K4525" $CPMAP_TEST_ROOT/%s && { echo MU1367_WIRELESS_FAIL=INSTALLED_FILES_CHANGED_USE_RECOVER;exit 1; };echo removed > $2/STATE' % lsd
+            r = "echo MU1367_WIRELESS_FAIL=UNKNOWN_CHANGED_TARGET_PRESERVED;exit 1"
+            c = {n: '#!/bin/ksh\necho "%s $1" >> $CPMAP_TEST_ROOT/calls\ntarget(){ case "$1" in\n%s *) return 1;;esac; }\nif [ "$1" = uninstall ];then\n%s\nelse\n%s\nfi\n' % (n, TG, u, r) for n in ("v163t2", "v165t2")}
+            rel = self.sd / "Custom/carplay_mu1367_v16_removal/Custom/carplay_mu1367_release"; rel.mkdir(parents=True, exist_ok=True)
+            (rel / "compatibility.sh").write_text("KEYS=x\nwireless_controller(){ case \"$1\" in\n" + "".join(
+                " carplay-mu1367-wireless-native-%s) echo %s;;\n" % (n, host.sha(x.encode())) for n, x in c.items()) + " *) return 1;;esac; }\n")
+            self.base("test5")
+            for n, x in c.items():
+                self.put(R % n + "STATE", b"installed\n"); self.put(R % n + "control.sh", x.encode())
+                self.put(R % n + "installed.index", ("k00 %s\n" % host.sha(b"#!/bin/ksh\nmerged " + n.encode() + b"\n")).encode())
+            self.put(lsd, head + block + b"tail\n"); (self.r / "calls").unlink(missing_ok=True); return head + block + b"tail\n"
+        before = seed(b"#!/bin/ksh\nmerged v165t2\n", TPMS.replace(b"tail", b""))
+        (self.r / lsd).write_bytes(b"#!/bin/ksh\nmerged v165t2\n" + TPMS); before = (self.r / lsd).read_bytes()
+        out = self.run_("install"); self.assertIn("V171_TPMS_ENTRY_REMOVED=", out); self.assertIn("NEXT: restart the unit with the phones off, then run INSTALL again", out)
+        self.assertEqual(self.calls(), ["v163t2 uninstall"]); self.assertEqual((self.r / lsd).read_bytes(), b"#!/bin/ksh\nmerged v165t2\n")
+        self.assertEqual((self.r / "mnt/app/carplay-mu1367-v171-saved/lsd-with-tpms.sh").read_bytes(), before)
+        self.assertEqual((self.sd / "Log/cpmap-v171/lsd-with-tpms.sh").read_bytes(), before); self.assertFalse((self.r / (lsd + ".v171-new")).exists())
+        for block, why in ((TPMS, None), (TPMS.replace(b"MHI2Tpms", b"MHI2Tqms"), "V171_UNKNOWN_TPMS_BLOCK_KEPT")):
+            body = seed(b"#!/bin/ksh\nsomething else\n", block)   # the rest is no layer's lsd.sh: nothing changes
+            out = self.run_("install", False); self.assertIn("NONE_ON_TOP", out); self.assertEqual((self.r / lsd).read_bytes(), body)
+            self.assertNotIn("V171_TPMS_ENTRY_REMOVED", out); self.assertFalse((self.r / "mnt/app/carplay-mu1367-v171-saved").exists())
+            if why: self.assertIn(why, out)
+
+    def test_one_v16_layer_with_changed_files_is_recovered_by_the_v167_removal(self):
+        self.base("test5"); self.put("mnt/app/carplay-mu1367-wireless-native-v165t2/STATE", b"installed\n"); self.put("v16changed")
+        out = self.run_("install"); self.assertIn("V16_LAYER_REMOVED", out); self.assertEqual(self.calls(), ["v16 base-uninstall", "v16 base-recover"])
+        self.start(); self.put("v16changed"); self.put("mnt/app/carplay-mu1367-wireless-native-v165t2/STATE", b"installed\n"); (self.r / "calls").unlink()
+        self.assertIn("V171_RESTART_REQUIRED=DONE_STEP", self.run_("restore-oem")); self.assertEqual(self.calls(), ["v16 base-restore-oem", "v16 base-recover"])
 
     def test_refusals_change_nothing(self):
         for layer, why in (("carplay-mu1367-wireless-native-v168", "UNKNOWN_WIRELESS_LAYER_carplay-mu1367-wireless-native-v168"),

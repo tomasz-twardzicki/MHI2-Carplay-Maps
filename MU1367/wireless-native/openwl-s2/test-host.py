@@ -15,7 +15,9 @@ CAR_JARS = ["UITuning", "VCMenu", "CarPlayMU1367Guidance", "CarPlayMU1367Audio",
 LSD, BUN = "mnt/app/eso/hmi/lsd/lsd.sh", "mnt/app/eso/hmi/lsd/config/bundles.properties"
 CONN, WRAP = "mnt/system/etc/eso/production/connectivity.json", "mnt/ota/btstack_wrap.sh"
 OLD = "Custom/carplay_mu1367_wireless_native/"
-BRIDGE = "mnt/app/carplaymaps/altscreen-most-bridge"   # the layer puts the steady-PTS bridge here
+BRIDGE = "mnt/app/carplaymaps/altscreen-most-bridge"   # the layer puts the steady-PTS bridge here (790: the omonob 790 bridge)
+CORE, PROF = "mnt/app/carplaymaps/core.so", "mnt/app/carplaymaps/PROFILE"
+P790 = "-790-" in (BUILD / "sd-card/Custom/carplay_mu1367_openwl/VERSION").read_text()   # the AID 790 build also swaps core.so and PROFILE
 
 
 def car_lsd():
@@ -74,7 +76,7 @@ class T(unittest.TestCase):
     def base(self, name):
         shutil.rmtree(self.r, ignore_errors=True)
         for path, data in BASES[name].items(): self.put(path, data).chmod(0o755 if path in (LSD, WRAP, BRIDGE) else 0o644)
-        self.put("ifs/lsd.jxe", b"x"); self.put("mnt/app/carplaymaps/PROFILE", b"MU1367/791\n"); self.put("btname", b"other"); self.put("btpid", b"100\n")
+        self.put("ifs/lsd.jxe", b"x"); self.put(PROF, b"MU1367/791\n"); self.put(CORE, b"v1.5.5 791 core stand-in\n"); self.put("btname", b"other"); self.put("btpid", b"100\n")
         self.put("mnt/app/eso/bin/apps/btstack", (FW / "stock-btstack").read_bytes())
         u = self.put("mnt/app/armle/sbin/uaputl", UAPUTL); u.chmod(0o755)
         for d in ("ramdisk", "mnt/persist", "mnt/ota", "dev/shmem", "mnt/app/eso/hmi/lsd/jars"): (self.r / d).mkdir(parents=True, exist_ok=True)
@@ -119,7 +121,8 @@ class T(unittest.TestCase):
         self.base("car"); (self.r / "mnt/app/eso/bin/apps/btstack").write_bytes(b"x"); no("UNSUPPORTED_BLUETOOTH_BASE")
         self.base("car"); self.put(WRAP, BASES["test5"][WRAP]); no("UNSUPPORTED_BLUETOOTH_BASE")
         self.base("test5"); self.put(WRAP, b"edited"); no("UNSUPPORTED_BLUETOOTH_BASE")
-        self.base("car"); self.put("mnt/app/carplaymaps/PROFILE", b"MU1367/790\n"); no("MU1367_PROFILE_REQUIRED")
+        self.base("car"); self.put(PROF, b"MU1367/790\n"); no("UNEXPECTED_PREIMAGE" if P790 else "MU1367_PROFILE_REQUIRED")
+        self.base("car"); self.put(PROF, b"MU1367/790 \n"); no("MU1367_PROFILE_REQUIRED")
         self.base("car"); self.put("mnt/persist/wlcp/x"); no("UNKNOWN_EARLIER_FILES")
         self.base("car"); self.put("mnt/ota/wlcp/x"); no("UNKNOWN_EARLIER_FILES")
         self.base("car"); self.put("mnt/app/eso/hmi/lsd/jars/UITuning.jar", b"other version"); no("UNSUPPORTED_UI_TUNING_VERSION")
@@ -231,13 +234,19 @@ class T(unittest.TestCase):
         sup = self.put("sup", b'#!/bin/ksh\necho "${WLCP_BTHOOK:-none} ${LD_PRELOAD:-none} $CPVC_CLUSTER_PROFILE" > "$CPMAP_TEST_ROOT/ran"\n')
         s = 'glog(){ echo "$1"; }\nWLCP_BTHOOK=bridge;export WLCP_BTHOOK\n' + s.replace("/mnt/app/carplaymaps/carplay-cluster-supervisor", str(sup)) + "wait\n"
         go = lambda: subprocess.run(["/bin/ksh", "-c", s], env=self.env, capture_output=True, text=True, check=True).stdout
-        self.assertIn("not installed", go()); sup.chmod(0o755); self.assertIn("pid", go()); self.assertEqual((self.r / "ran").read_text(), "none none 791\n")
+        self.assertIn("not installed", go()); sup.chmod(0o755); self.assertIn("pid", go()); self.assertEqual((self.r / "ran").read_text(), "none none %s\n" % ("790" if P790 else "791"))
         conf = lambda n: dict(l.split(" = ", 1) for l in (self.p / "payload" / n).read_text().splitlines() if l[:1] != "#" and " = " in l)
         a, w = conf("airplayd.conf"), conf("wlcpd.conf")
         self.assertEqual((a["cluster_enable"], a["cluster_map"], w["now_playing"], w["wcp_dir"], w["rg_mailbox_path"]), ("yes", "yes", "yes", "/ramdisk/wcp-rg", "/ramdisk/wcp-rg/latest.bin"))
         self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"], a["keyframe_min_ms"]), ("1", "5", "13", "100"))   # 5 with the steady bridge: s3-r5
         self.assertEqual((a["map_control_port"], a["tap_guard_ms"]), ("7032", "150"))   # v1.7.1-e: dash zoom, tap guard
+        geo = ("1010", "376", "202", "75", "202", "16", "606", "344") if P790 else ("800", "480", "240", "144", "240", "60", "320", "340")
+        self.assertEqual(tuple(a.get(k, d) for k, d in zip(("alt_width", "alt_height", "alt_width_mm", "alt_height_mm", "alt_safe_x", "alt_safe_y", "alt_safe_w", "alt_safe_h"), geo)), geo)
         self.base("car"); self.act("install"); self.assertEqual((self.r / BRIDGE).read_bytes(), (self.p / "payload/altscreen-most-bridge").read_bytes())
+        if P790:
+            self.assertEqual(sha((self.r / BRIDGE).read_bytes())[:8], "6c5210ca"); self.assertEqual(sha((self.r / CORE).read_bytes())[:8], "97ccb829")
+            self.assertEqual((self.r / PROF).read_bytes(), b"MU1367/790\n")
+        else: self.assertEqual((self.r / CORE).read_bytes(), b"v1.5.5 791 core stand-in\n")
         self.assertTrue(os.access(self.r / BRIDGE, os.X_OK)); self.act("uninstall"); self.original()   # 150 froze the AID map (s3-r2), 10 smudged it (s3-r3)   # the wireless reader ignores every other component
 
     def test_logs_never_hold_secrets_and_removal_waits_for_the_phone(self):

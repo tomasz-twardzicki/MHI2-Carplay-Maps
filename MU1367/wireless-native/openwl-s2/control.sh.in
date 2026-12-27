@@ -136,7 +136,7 @@ case "$ACTION" in
 esac
 regular "$VERIFY" || fail VERIFIER_MISSING
 check "$M/ifs/lsd.jxe" "$JXE_SHA" || fail EXACT_MU1367_FIRMWARE_REQUIRED
-case "$(cat "$APP/carplaymaps/PROFILE" 2>/dev/null)" in MU1367/791) :;;*) fail MU1367_PROFILE_REQUIRED;;esac
+case "$(cat "$APP/carplaymaps/PROFILE" 2>/dev/null)" in @PROFILES@) :;;*) fail MU1367_PROFILE_REQUIRED;;esac
 absent "$M/ramdisk/carplay-altstream.ready" && absent "$M/dev/shmem/wcp_cp_session" && absent "$M/dev/ipod0" || fail DISCONNECT_PHONES_AND_REBOOT_FIRST
 for K in $KEYS;do
  T=$(target "$K") || fail UNKNOWN_TARGET

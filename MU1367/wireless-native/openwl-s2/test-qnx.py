@@ -53,7 +53,7 @@ ln -s /proc/boot/ls /ramdisk/tools/lsx 2>/dev/null || :
 sum(){ /proc/boot/verify "$1"; }
 seed(){
  rm -rf "$M";mkdir -p "$M/ifs" "$M/ramdisk" "$M/mnt/ota" "$M/mnt/persist" "$M/mnt/app/carplaymaps" "$M/mnt/app/eso/bin/apps" "$M/mnt/app/eso/hmi/lsd/jars" "$M/mnt/app/eso/hmi/lsd/config" "$M/mnt/system/etc/eso/production" "$M/mnt/app/armle/sbin"
- echo x > "$M/ifs/lsd.jxe";echo MU1367/791 > "$M/mnt/app/carplaymaps/PROFILE"
+ echo x > "$M/ifs/lsd.jxe";echo MU1367/791 > "$M/mnt/app/carplaymaps/PROFILE";echo core > "$M/mnt/app/carplaymaps/core.so"
  cp /test/factory-btstack "$M/mnt/app/eso/bin/apps/btstack";cp /test/uaputl "$M/mnt/app/armle/sbin/uaputl";chmod 755 "$M/mnt/app/armle/sbin/uaputl"
  case $1 in
 '''
@@ -65,6 +65,7 @@ for b in host.BASES:
     if b == "car": script += '  [ ! -e "$M/%s" ] || die wrapper-left\n' % host.WRAP
     script += "  ;;\n"
 script += ''' esac
+ [ "$(cat "$M/mnt/app/carplaymaps/PROFILE")" = MU1367/791 ] && [ "$(cat "$M/mnt/app/carplaymaps/core.so")" = core ] || die original-profile-core
  [ ! -e "$M/mnt/app/eso/hmi/lsd/jars/%s" ] || die jar-left
 }
 echo "S2_EMPTY_GREP $(echo x | grep -c "" 2>&1)"
@@ -153,6 +154,7 @@ boot;want "$BR"
 rm -f $W/ENABLED;boot;want "BT plain none -x 1"
 echo OPENWL_S2_QNX_PASS
 ''' % (host.JAR, host.LSD, host.LSD, host.LSD, " ".join(host.JARS))
+if host.P790: script = script.replace('"S3_SUP none 791"', '"S3_SUP none 790"')   # the AID 790 build
 spec = importlib.util.spec_from_file_location("fixture", H.parent / "tests/receiver-alt-gate.py"); fx = importlib.util.module_from_spec(spec); spec.loader.exec_module(fx)
 fx.SOURCE = "int fixture_no_receiver_execution;\n"; fx.EXTRA_FILES = extra; fx.IFS_EXTRA = ifs; fx.RUN_SCRIPT = script; fx.PASS_MARKER = "OPENWL_S2_QNX_PASS"
 fx.QEMU_TIMEOUT = 300   # v1.7.1-e: the upgrade round per base made the run longer than the default 120 s

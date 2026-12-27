@@ -17,6 +17,7 @@ V155=$CUSTOM/carplay_mu1367_guidance_v3
 UIT=$CUSTOM/ui_tuning
 OWL=$CUSTOM/carplay_mu1367_openwl
 V16=$CUSTOM/carplay_mu1367_v16_removal/Custom/carplay_mu1367_input_profile
+REL=$CUSTOM/carplay_mu1367_v16_removal/Custom/carplay_mu1367_release
 OWR=$APP/carplay-mu1367-openwl-s2
 W=$M/mnt/persist/wlcp
 R=$M/ramdisk/wlcp
@@ -58,6 +59,108 @@ v16(){
   case "$V16_KNOWN" in *" $N "*) FOUND=$N;;*) fail "UNKNOWN_WIRELESS_LAYER_$N";;esac
  done
  [ -n "$FOUND" ]
+}
+# More than one v1.6.x wireless layer not removed: a card that did not know the other one installed over it (a tester on the
+# AID 790 overlay test 3 card, 2026-12-22); the v1.6.7-e removal stops at that. Each layer's own saved controller (pinned by
+# the v1.6.7-e table) is asked to take itself off: uninstall (recover when not installed) first checks that the unit's files
+# are its own and refuses with nothing changed otherwise, so only the top layer comes off. One layer per run and restart.
+v16_multi(){
+ NEXT=$1
+ # a 790 overlay or touch layer goes first, by the v1.6.7-e removal's own child path
+ for D in "$APP"/carplay-mu1367-profile-790* "$APP"/carplay-mu1367-overlay-touch*;do
+  N=${D##*/}
+  case "$N" in *.*) continue;;esac
+  [ -d "$D" ] && [ "$(st "$D")" != removed ] && return 0
+ done
+ LIST=
+ for D in "$APP"/carplay-mu1367-wireless-native*;do
+  N=${D##*/}
+  case "$N" in *.*) continue;;esac
+  [ -d "$D" ] && [ "$(st "$D")" != removed ] && LIST="$LIST $N"
+ done
+ set -- $LIST
+ [ $# -gt 1 ] || return 0
+ say "V171_V16_WIRELESS_LAYERS=$* PROFILE=$(cat "$APP/carplaymaps/PROFILE" 2>/dev/null)"
+ idle
+ for N in "$@";do
+  H=$( . "$REL/compatibility.sh" >/dev/null 2>&1 && wireless_controller "$N" ) || fail "UNKNOWN_WIRELESS_LAYER_$N"
+  [ -f "$APP/$N/control.sh" ] && "$OWL/verify" "$APP/$N/control.sh" "$H" || fail "CHANGED_WIRELESS_CONTROLLER_PRESERVED_$N"
+ done
+ tpms_off "$@"
+ # Uninstall needs every file as the layer installed it. Recover (a tester's unit, 2026-12-22: both layers refused
+ # uninstall) takes any mix of the layer's originals and its own files; both were installed over the same v1.5.4 files.
+ for C in uninstall recover;do
+  for N in "$@";do
+   D=$APP/$N
+   [ "$C" = uninstall ] && [ "$(st "$D")" != installed ] && continue
+   step "more than one v1.6.x wireless layer: try $N ($C)"
+   if run /bin/ksh "$D/control.sh" "$C" "$D";then restart V16_LAYER_REMOVED "$NEXT";exit 0;fi
+   # only the controller's own check before any write lets the next layer be tried
+   grep -q 'FAIL=INSTALLED_FILES_CHANGED_USE_RECOVER$' "$TMP" || grep -q 'FAIL=UNKNOWN_CHANGED_TARGET_PRESERVED$' "$TMP" || fail "V16_LAYER_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS_$N"
+   say "V171_NOT_THE_TOP_LAYER=$N ($C refused, nothing changed)"
+  done
+ done
+ v16_report "$@"
+ fail MULTIPLE_V16_WIRELESS_LAYERS_NONE_ON_TOP_SEND_THE_LOG_FOLDER
+}
+# A TPMS temperature mod (MHI2TpmsTemperature.jar) adds this exact block to lsd.sh; on a tester's unit (2026-12-22) it was
+# the one file that kept both layers from coming off, and the wireless merges refuse it. The block comes out only when
+# what is left is exactly the lsd.sh a layer's receipt records; the file with the block is kept on the unit and the SD.
+TPMS_SHA=cc9ac6530504809b213690c715aeef8e7e52c6cf28f9bb2a4a05a50a68acab38
+TPMS_SAVED=$APP/carplay-mu1367-v171-saved
+tpms_off(){
+ [ -f "$LSD" ] || return 0
+ [ "$(awk '$0=="# TPMS K4525 BEGIN"{n++} END{print n+0}' "$LSD")" = 1 ] || return 0
+ awk '$0=="# TPMS K4525 BEGIN"{b=1} b{print} $0=="# TPMS K4525 END"{b=0}' "$LSD" > "$TMP.tpms" &&
+  awk '$0=="# TPMS K4525 BEGIN"{b=1} !b{print} $0=="# TPMS K4525 END"{b=0}' "$LSD" > "$TMP.lsd" || fail TPMS_BLOCK_READ
+ "$OWL/verify" "$TMP.tpms" "$TPMS_SHA" || { rm -f "$TMP.tpms" "$TMP.lsd";say V171_UNKNOWN_TPMS_BLOCK_KEPT;return 0; }
+ for N in "$@";do
+  K=$(awk -F'"' '/^ k[0-9][0-9]*\) echo "\$M\// && $3==";;" && $2=="$M/mnt/app/eso/hmi/lsd/lsd.sh"{k=substr($1,2);sub(/\).*/,"",k);print k}' "$APP/$N/control.sh")
+  IH=$(awk -v k="$K" '$1==k{print $2}' "$APP/$N/installed.index" 2>/dev/null)
+  [ -n "$K" ] && [ -n "$IH" ] && "$OWL/verify" "$TMP.lsd" "$IH" || continue
+  step "the TPMS temperature mod's lsd.sh entry out, so that $N can come off (its JAR stays)"
+  [ -n "$M" ] || mount -uw /mnt/app || fail APP_REMOUNT
+  [ ! -e "$LSD.v171-new" ] || fail STALE_LSD_STAGE_PRESERVED
+  mkdir -p "$TPMS_SAVED" && cp -p "$LSD" "$TPMS_SAVED/lsd-with-tpms.sh" && "$OWL/verify" "$TPMS_SAVED/lsd-with-tpms.sh" "$("$OWL/verify" "$LSD")" || fail TPMS_SAVE
+  [ -z "$OUT" ] || cp "$LSD" "${OUT%/*}/lsd-with-tpms.sh" 2>/dev/null
+  cp -p "$LSD" "$LSD.v171-new" && cat "$TMP.lsd" > "$LSD.v171-new" && "$OWL/verify" "$LSD.v171-new" "$IH" &&
+   mv "$LSD.v171-new" "$LSD" && sync || { rm -f "$LSD.v171-new";fail TPMS_ENTRY_REMOVAL_FAILED_LSD_UNCHANGED; }
+  rm -f "$TMP.tpms" "$TMP.lsd"
+  say "V171_TPMS_ENTRY_REMOVED=$TPMS_SAVED/lsd-with-tpms.sh (put the TPMS mod back after V171_COMPLETE)"
+  return 0
+ done
+ rm -f "$TMP.tpms" "$TMP.lsd"
+}
+# read only: each layer's files against its own snapshot and receipt; the per-file lines go to the SD log only
+v16_report(){
+ for N in "$@";do
+  D=$APP/$N;O=0;I=0;X=0
+  # the target table lines ' kNN) echo "$M/path";;' (the factory has no sed)
+  awk -F'"' '/^ k[0-9][0-9]*\) echo "\$M\// && $3==";;"{k=substr($1,2);sub(/\).*/,"",k);print k" "substr($2,3)}' "$D/control.sh" > "$TMP.keys"
+  while read K T;do
+   H=MISSING;[ -f "$M$T" ] && H=$("$D/verify" "$M$T")
+   BH=$(awk -v k="$K" '$1==k{print $2}' "$D/backup.index" 2>/dev/null)
+   IH=$(awk -v k="$K" '$1==k{print $2}' "$D/installed.index" 2>/dev/null)
+   if [ "$H" = "$IH" ];then R=installed;I=$((I+1));elif [ "$H" = "$BH" ];then R=original;O=$((O+1));else R=other;X=$((X+1));fi
+   [ -z "$OUT" ] || echo "V171_FILE=$N $K $R $H $T" >> "$OUT"
+   # a boot file another installer edited (a tester's lsd.sh, 2026-12-22): the layer's saved original goes to the log too
+   case "$R:$T" in other:*/lsd.sh|other:*/bundles.properties) [ -z "$OUT" ] || cp "$D/backup/$K" "${OUT%/*}/original-$N-${T##*/}" 2>/dev/null;;esac
+  done < "$TMP.keys"
+  rm -f "$TMP.keys"
+  say "V171_LAYER_FILES=$N STATE=$(st "$D") installed=$I original=$O other=$X"
+ done
+ if [ -n "$OUT" ];then
+  for F in "$APP"/*/STATE "$APP"/ui-tuning/*/STATE;do [ -f "$F" ] && echo "V171_RECORD=${F#$APP/} $(cat "$F")" >> "$OUT";done
+ fi
+ boot_files multi
+}
+# The v1.6.7-e removal; a layer whose files changed since its install (the other of two layers recovered over it)
+# refuses uninstall with nothing changed, then the same removal's recover takes any mix of its originals and its files.
+v16_run(){
+ run /bin/ksh "$V16/actions.sh" "$1" "$V16" && return 0
+ grep -q 'FAIL=INSTALLED_FILES_CHANGED_USE_RECOVER$' "$TMP" || fail "$2"
+ step "the v1.6.x layer's files changed since its install: recover"
+ run /bin/ksh "$V16/actions.sh" base-recover "$V16" || fail "$2"
 }
 # v1.6.8 test builds (test1-test5, local only) put a recovery layer over the v1.6.x wireless layer. Its saved controller
 # and verifier stay on the unit and take it off without its SD, as that SD's own removal does; only known controllers.
@@ -179,10 +282,11 @@ case "$ACTION" in
   if owl_present;then owl_remove uninstall "restart the unit with the phones off, then run the same action again";exit 0;fi
   drop_kept
   if test_layer;then test_layer_remove "restart the unit with the phones off, then run the same action again";exit 0;fi
+  v16_multi "restart the unit with the phones off, then run the same action again"
   idle
   if [ "$ACTION" = restore-oem ] && v16;then
    step "complete OEM restore of the v1.6.x installation ($FOUND)"
-   run /bin/ksh "$V16/actions.sh" base-restore-oem "$V16" || fail V16_OEM_RESTORE_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
+   v16_run base-restore-oem V16_OEM_RESTORE_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
   else
    [ "$ACTION" = uninstall ] && v16 && fail V16_LAYER_INSTALLED_USE_RESTORE_OEM_OR_INSTALL
    tiles_before_v155 "$ACTION"
@@ -207,9 +311,10 @@ if [ "$(st "$OWR")" = installed ];then
 fi
 idle
 if test_layer;then test_layer_remove "restart the unit with the phones off, then run INSTALL again";exit 0;fi
+v16_multi "restart the unit with the phones off, then run INSTALL again"
 if v16;then
  step "take the v1.6.x wireless layer off ($FOUND); this can take several restarts"
- run /bin/ksh "$V16/actions.sh" base-uninstall "$V16" || fail V16_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
+ v16_run base-uninstall V16_REMOVAL_FAILED_KEEP_THIS_SD_AND_ITS_LOGS
  restart V16_LAYER_REMOVED "restart the unit with the phones off, then run INSTALL again";exit 0
 fi
 if ! v155_done;then

@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build the openwl stage 3 SD folder and ZIP. Usage: assemble.py TOOLCHAIN_DIR BASE_TEST5_R3_ZIP OUT_DIR (fresh) STEADY_BRIDGE
-STEADY_BRIDGE: the AID bridge from build-bridge.py; the layer puts it in place of CarPlay Maps' own (openwl-s3-r5, car test 2026-12-18)."""
+"""Build the openwl stage 3 SD folder and ZIP. Usage: assemble.py TOOLCHAIN_DIR BASE_TEST5_R3_ZIP OUT_DIR (fresh) STEADY_BRIDGE [790]
+STEADY_BRIDGE: the AID bridge from build-bridge.py; the layer puts it in place of CarPlay Maps' own (openwl-s3-r5, car test 2026-12-18).
+790: the AID 790 build. It also swaps CarPlay Maps' 791 core.so, AID bridge and PROFILE for the omonob v3.2 790 core and bridge
+that worked on a 790 car in v1.6.7-e (overlay-790 test 2, 2026-11-23), and gives the phone the 790 cluster (1010x376)."""
 import hashlib, os, shlex, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 H = Path(__file__).resolve().parent
 TC, BASE, OUT = (Path(x).resolve() for x in sys.argv[1:4])
 STEADY = Path(sys.argv[4]).resolve()
+PROFILE = sys.argv[5] if len(sys.argv) > 5 else "791"
+assert PROFILE in ("790", "791")
+# AID 790, from BASE (its Custom/carplay_mu1367_input_profile/790/payload): the matched upstream pair; the v1.5.5 supervisor stays
+CORE790_SHA = "97ccb829f996b74305099ca54e6f4a693a17381b391d170c1227f44e49ff0769"
+BRIDGE790_SHA = "6c5210cac43699caf027b1f217dc39f4fe87c8b2aee3fa6366c20856772f9c35"
+PROFILE791_SHA = "cf6e2b536ff72d8fe339b4d3da708166211ee17f8bb7d92669e39380529c5e49"   # "MU1367/791\n", written by the v1.5.5 installer
 VERSION = "v1.7.1-e"   # the wireless layer of CarPlay Maps v1.7.1-e (MU1367/wireless-native/v171)
 STEADY_SHA = "eb3b51728f6c417bd471a20d0e55d13c6c7b517a457302040c760c4db2b80fff"   # build-bridge.py, -DALTSCREEN_STEADY_PTS
+REFPROBE_SHA = "02beb4619a193432443f9483a4539318d5ada17eff1aeec6ee3e86e3300c2237"   # build-bridge.py refprobe (test ref1, 2026-12-22)
 ROOT = "carplay-mu1367-openwl-s2"   # kept from stage 2: the installer archives its uninstalled snapshot
 UPSTREAM = "96de83c"   # WL 202612201429 (release v2.2.2), merged into the port in wlcp-v171
 WL = TC / "wlcp-v171"
@@ -60,12 +69,12 @@ guard = once(guard, 'glog "auto firewall: $FW_NOTE"\n', '''glog "auto firewall: 
 # MU1367: the cable's dio_manager starts the cluster map supervisor; on a wireless-only drive it never runs. A second copy exits by itself
 MAPS=/mnt/app/carplaymaps/carplay-cluster-supervisor
 if test -x $MAPS; then
-    ( LD_PRELOAD=; unset LD_PRELOAD WLCP_BTHOOK; CPVC_CLUSTER_PROFILE=791; export CPVC_CLUSTER_PROFILE; exec $MAPS ) </dev/null >/dev/null 2>&1 &
+    ( LD_PRELOAD=; unset LD_PRELOAD WLCP_BTHOOK; CPVC_CLUSTER_PROFILE=%s; export CPVC_CLUSTER_PROFILE; exec $MAPS ) </dev/null >/dev/null 2>&1 &
     glog "cluster map supervisor: pid $!"
 else
     glog "cluster map supervisor: not installed"
 fi
-''')
+''' % PROFILE)
 # v1.7.1-e: the unit's own name, VW icon (read from the firmware at run time, never in this package) and driver side, after
 # the identity lines (each daemon takes the last value of a key). The icon travels inside /info: only up to OEM_ICON_MAX.
 guard = once(guard, "cat $_c_t $IDD/$_c_n.conf > $_c_r.new", "{ cat $_c_t $IDD/$_c_n.conf && g_unit $1; } > $_c_r.new")
@@ -106,6 +115,11 @@ bt["airplayd.conf"] += b"# MU1367 stage 3: the phone's map goes to the installed
 # session (the cable's dio_manager binds it otherwise). A still tap is held up to 150 ms so a late up cannot turn it into a hold.
 bt["airplayd.conf"] += b"# MU1367 v1.7.1-e: dash zoom from the HMI, tap guard\nmap_control_port = 7032\ntap_guard_ms = 150\n"
 bt["wlcpd.conf"] += b"# MU1367 stage 3: turn guidance, song info and cover for the CarPlay Maps HMI readers\nrg_mailbox_path = /ramdisk/wcp-rg/latest.bin\nrg_mailbox_component = 1\nwcp_dir = /ramdisk/wcp-rg\nnow_playing = yes\n"
+if PROFILE == "790":
+    # the 790 cluster as its wired core declares it (790_AID10.5/tuning/README.md): 1010x376 at 5 px/mm, stock safe area;
+    # 30 fps as omonob's 790 wireless receiver asked (v75-wireless-display.conf). Later lines win.
+    bt["airplayd.conf"] += (b"# MU1367 AID 790\nalt_width = 1010\nalt_height = 376\nalt_width_mm = 202\nalt_height_mm = 75\nalt_fps = 30\n"
+                            b"alt_safe_x = 202\nalt_safe_y = 16\nalt_safe_w = 606\nalt_safe_h = 344\n")
 jar = (WL / "out/v171-hmi/pmcp-wl.jar").read_bytes()
 tile = (TC / "out/hmi/uitune-nowplaying-wl.jar").read_bytes()
 assert sha(jar) == HMI_SHA and sha(tile) == TILE_SHA
@@ -118,6 +132,8 @@ with zipfile.ZipFile(BASE) as z:
     assert sha(z.read("Custom/carplay_mu1367_wireless_native/payload/btstack_wrap.sh")) == OLD_WRAP
     guide, audio = (z.read("Custom/carplay_mu1367_health/payload/CarPlayMU1367%s.jar" % n) for n in ("Guidance", "Audio"))
     fetch = z.read("Custom/carplay_mu1367_wireless_native/payload/wireless-artwork-fetch")
+    core790, bridge790 = (z.read("Custom/carplay_mu1367_input_profile/790/payload/" + n) for n in ("core.so", "altscreen-most-bridge"))
+assert (sha(core790), sha(bridge790)) == (CORE790_SHA, BRIDGE790_SHA)
 assert (sha(guide), sha(audio), sha(fetch)) == (GUIDE_SHA, AUDIO_SHA, FETCH_SHA)
 (L / "verify").write_bytes(verify)
 (L / "merge-openwl.sh").write_text(once(once(once((H / "merge-openwl.sh").read_text(), "@JAR@", JAR), "@GUIDE@", GUIDE), "@AUDIO@", AUDIO).replace("@TILE@", TILE))
@@ -128,6 +144,7 @@ q = shlex.quote
 rows = []
 def copy(path, data, mode, before='absent "$2"'):
     name = path.rsplit("/", 1)[1]
+    assert not (L / "payload" / name).exists(), name
     (L / "payload" / name).write_bytes(data)
     rows.append((path, mode, before, 'cp "$P/payload/%s" "$2" && check "$2" %s' % (name, sha(data))))
 for name in sorted(bt):
@@ -138,8 +155,15 @@ copy("/mnt/app/eso/hmi/lsd/jars/" + AUDIO, audio, 644)
 copy("/mnt/app/eso/hmi/lsd/jars/" + TILE, tile, 644)
 copy("/mnt/app/carplay-mu1367-wireless-media/wireless-artwork-fetch", fetch, 755, 'absent "$2" || check "$2" ' + FETCH_SHA)
 # the AID bridge of the installed CarPlay Maps, whichever build: the snapshot gives back its exact bytes (also used on cable)
-steady = STEADY.read_bytes(); assert sha(steady) == STEADY_SHA
-copy("/mnt/app/carplaymaps/altscreen-most-bridge", steady, 755, 'regular "$2"')
+steady = STEADY.read_bytes(); assert sha(steady) in (STEADY_SHA, REFPROBE_SHA)
+if PROFILE == "791":
+    copy("/mnt/app/carplaymaps/altscreen-most-bridge", steady, 755, 'regular "$2"')
+else:
+    # the 791 bridge left static noise on a 790 cluster (overlay-790 test 1); this one is the pair of the core below
+    copy("/mnt/app/carplaymaps/altscreen-most-bridge", bridge790, 755, 'regular "$2"')
+    copy("/mnt/app/carplaymaps/core.so", core790, 644, 'regular "$2"')
+    # the cable's dio_manager wrapper (v1.5.5) reads it: CPVC_CLUSTER_PROFILE=790. Only over the v1.5.5 791 install
+    copy("/mnt/app/carplaymaps/PROFILE", b"MU1367/790\n", 644, 'check "$2" ' + PROFILE791_SHA)
 merge = '/bin/sh "$P/merge-openwl.sh" %s "$(target "$1")" "$2"'
 rows.append(("/mnt/app/eso/hmi/lsd/config/bundles.properties", 644, 'regular "$2"', merge % "bundles"))
 rows.append(("/mnt/app/eso/hmi/lsd/lsd.sh", 755, 'regular "$2" && /bin/ksh -n "$2"', merge % "lsd" + ' && /bin/ksh -n "$2"'))
@@ -160,8 +184,8 @@ table += '''baseline_ok(){
 }
 ''' % (BTSTACK, conn, CONN_STOCK, wrapkey, conn, CONN_WRAP, wrapkey, OLD_WRAP)
 table += 'uitune_ok(){ U=$M/mnt/app/eso/hmi/lsd/jars/UITuning.jar;absent "$U" || check "$U" %s || check "$U" %s; }\n' % UITUNE
-control = once((H / "control.sh.in").read_text(), "@TABLE@", table).replace("@ROOT@", ROOT)
-build = "MU1367-%s-%s" % (VERSION, sha((control + "".join(sha(f.read_bytes()) for f in sorted(L.rglob("*")) if f.is_file())).encode())[:12])
+control = once(once((H / "control.sh.in").read_text(), "@TABLE@", table), "@PROFILES@", "MU1367/791" if PROFILE == "791" else "MU1367/791|MU1367/790").replace("@ROOT@", ROOT)
+build = "MU1367-%s-%s%s" % (VERSION, "" if PROFILE == "791" else "790-", sha((control + "".join(sha(f.read_bytes()) for f in sorted(L.rglob("*")) if f.is_file())).encode())[:12])
 (L / "control.sh").write_text(once(control, "@BUILD@", build))
 (L / "VERSION").write_text(build + "\n")
 checks = ['check "$P/%s" %s || return 1' % (f.relative_to(L), sha(f.read_bytes())) for f in sorted(L.rglob("*")) if f.is_file()]
@@ -176,7 +200,7 @@ assert sorted(a for a, _ in labels) == sorted(n.lower().replace("_", "-") for n 
 (sd / "Toolbox/GEM").mkdir(parents=True)
 (sd / "Toolbox/scripts").mkdir()
 menu = "screen OpenWL-Wireless-Test Customization\n"
-for text in ("MU1367/791 wireless CarPlay (%s)" % VERSION, "Do not install, change or remove other CarPlay or UI layers meanwhile"):
+for text in ("MU1367/%s wireless CarPlay (%s)" % (PROFILE, VERSION), "Do not install, change or remove other CarPlay or UI layers meanwhile"):
     menu += '\nkeyValue\n    value String sys 0x00000000 0\n    label "%s"\n    poll 0\n' % text
 for action, label in labels:
     script = "openwl_%s.sh" % action.replace("-", "_")
@@ -195,7 +219,7 @@ shutil.copy2(STEADY.parent / "src/altscreen_most_bridge.c", src / "altscreen_mos
 shutil.copy2(WL / "LICENSE", src)
 shutil.copy2(WL / "NOTICE", src)
 (L / "SHA256SUMS").write_text("".join("%s  %s\n" % (sha(f.read_bytes()), f.relative_to(sd)) for f in sorted(sd.rglob("*")) if f.is_file()))
-name = "MU1367_791_%s.zip" % VERSION
+name = "MU1367_%s_%s.zip" % (PROFILE, VERSION)
 with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_DEFLATED) as z:
     for f in sorted(sd.rglob("*")):
         if f.is_file(): z.writestr(zipfile.ZipInfo(str(f.relative_to(sd)), (2026, 12, 21, 0, 0, 0)), f.read_bytes(), zipfile.ZIP_DEFLATED)
