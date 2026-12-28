@@ -34,6 +34,20 @@ defs = (p / "payload/wlcp-fw.sh").read_text(); defs = defs[defs.index("# >>> fw 
 add("/test/uaputl", host.UAPUTL)
 add("/test/fwdefs.sh", defs.encode())
 add("/test/stock-connectivity", host.BASES["car"][host.CONN]); add("/test/factory-btstack", (FW / "stock-btstack").read_bytes())
+add("/test/core", host.CORE155, "0644")
+# the wireless layers of the published cards, as they are, for the upgrade from them (791 only)
+OLD = {} if host.P790 else {"v1.7.0-e": "269b282b", "v1.7.1-e": "8ea30c4a"}
+for v, h in OLD.items():
+    z = H.parent / ("dist/%s/CarPlay_Maps_VC_MU1367_791_%s.zip" % (v, v)); assert sha(z.read_bytes()).startswith(h), z
+    with zipfile.ZipFile(z) as z:
+        for n in z.namelist():
+            r = n.removeprefix("Custom/carplay_mu1367_openwl/")
+            if r == n or r.startswith("source/"): continue
+            d = z.read(n)
+            if r == "verify": d = verify
+            if r == "payload-check.sh":   # its lines for source/ go: those files are not in this image
+                d = "".join(l for l in d.decode().replace(sha(z.read(n[:-len(r)] + "verify")), sha(verify)).splitlines(True) if '"$P/source/' not in l).encode()
+            add("/test/%s/%s" % (v, r), d)
 seeds = {}
 for b, files in host.BASES.items():
     for path, data in files.items():
@@ -53,7 +67,7 @@ ln -s /proc/boot/ls /ramdisk/tools/lsx 2>/dev/null || :
 sum(){ /proc/boot/verify "$1"; }
 seed(){
  rm -rf "$M";mkdir -p "$M/ifs" "$M/ramdisk" "$M/mnt/ota" "$M/mnt/persist" "$M/mnt/app/carplaymaps" "$M/mnt/app/eso/bin/apps" "$M/mnt/app/eso/hmi/lsd/jars" "$M/mnt/app/eso/hmi/lsd/config" "$M/mnt/system/etc/eso/production" "$M/mnt/app/armle/sbin"
- echo x > "$M/ifs/lsd.jxe";echo MU1367/791 > "$M/mnt/app/carplaymaps/PROFILE";echo core > "$M/mnt/app/carplaymaps/core.so"
+ echo x > "$M/ifs/lsd.jxe";echo MU1367/791 > "$M/mnt/app/carplaymaps/PROFILE";cp /test/core "$M/mnt/app/carplaymaps/core.so"
  cp /test/factory-btstack "$M/mnt/app/eso/bin/apps/btstack";cp /test/uaputl "$M/mnt/app/armle/sbin/uaputl";chmod 755 "$M/mnt/app/armle/sbin/uaputl"
  case $1 in
 '''
@@ -65,7 +79,7 @@ for b in host.BASES:
     if b == "car": script += '  [ ! -e "$M/%s" ] || die wrapper-left\n' % host.WRAP
     script += "  ;;\n"
 script += ''' esac
- [ "$(cat "$M/mnt/app/carplaymaps/PROFILE")" = MU1367/791 ] && [ "$(cat "$M/mnt/app/carplaymaps/core.so")" = core ] || die original-profile-core
+ [ "$(cat "$M/mnt/app/carplaymaps/PROFILE")" = MU1367/791 ] && [ "$(sum "$M/mnt/app/carplaymaps/core.so")" = "$(sum /test/core)" ] || die original-profile-core
  [ ! -e "$M/mnt/app/eso/hmi/lsd/jars/%s" ] || die jar-left
 }
 echo "S2_EMPTY_GREP $(echo x | grep -c "" 2>&1)"
@@ -100,6 +114,21 @@ for B in car test5;do
  /bin/ksh $R/control.sh recover $R || die recover-$B
  originals $B
  echo "S2_BASE_OK $B"
+done
+for V in %s;do
+ seed car
+ /bin/ksh /test/$V/actions.sh install /test/$V || die old-install-$V
+ mkdir -p "$M/mnt/persist/wlcp/pairing";echo KEYS > "$M/mnt/persist/wlcp/pairing/keys";OLDB=$(cat "$M/mnt/app/carplay-mu1367-openwl-s2/VERSION")
+ [ "$OLDB" = "$(cat /test/$V/VERSION)" ] || die old-version-$V
+ /bin/ksh $P/actions.sh upgrade $P || die upgrade-from-$V
+ originals car
+ /bin/ksh $P/actions.sh install $P || die install-over-$V
+ [ "$(cat "$M/mnt/persist/wlcp/pairing/keys")" = KEYS ] && [ -e "$M/mnt/persist/wlcp/ENABLED" ] && [ ! -e "$M/mnt/persist/wlcp/KEEP" ] || die pairing-from-$V
+ for F in altscreen-most-bridge core.so;do [ "$(sum "$M/mnt/app/carplaymaps/$F")" = "$(sum $P/payload/$F)" ] || die "new-$F-$V";done
+ for F in airplayd airplayd.conf;do [ "$(sum "$M/mnt/app/wlcp/bt/$F")" = "$(sum $P/payload/$F)" ] || die "new-$F-$V";done
+ /bin/ksh $P/actions.sh uninstall $P || die uninstall-over-$V
+ originals car
+ echo "S2_UPGRADE_OK $OLDB"
 done
 [ "$(cat /ramdisk/lsd-car)" = "$(cat /ramdisk/lsd-test5)" ] || die lsd-bases-differ
 for F in wlcp-guard.sh wlcp-fw.sh btstack_wrap.sh;do /bin/ksh -n $P/payload/$F || die "syntax-$F";done
@@ -153,10 +182,10 @@ boot;want "$BR"
 boot;want "$BR"
 rm -f $W/ENABLED;boot;want "BT plain none -x 1"
 echo OPENWL_S2_QNX_PASS
-''' % (host.JAR, host.LSD, host.LSD, host.LSD, " ".join(host.JARS))
+''' % (host.JAR, host.LSD, host.LSD, host.LSD, " ".join(OLD), " ".join(host.JARS))
 if host.P790: script = script.replace('"S3_SUP none 791"', '"S3_SUP none 790"')   # the AID 790 build
 spec = importlib.util.spec_from_file_location("fixture", H.parent / "tests/receiver-alt-gate.py"); fx = importlib.util.module_from_spec(spec); spec.loader.exec_module(fx)
 fx.SOURCE = "int fixture_no_receiver_execution;\n"; fx.EXTRA_FILES = extra; fx.IFS_EXTRA = ifs; fx.RUN_SCRIPT = script; fx.PASS_MARKER = "OPENWL_S2_QNX_PASS"
 fx.QEMU_TIMEOUT = 300   # v1.7.1-e: the upgrade round per base made the run longer than the default 120 s
-fx.EVIDENCE = dict(build=(p / "VERSION").read_text().strip(), scope="install/upgrade/uninstall/fault/interruption on both bases, guard unit lines, firewall rule insertion, real wrapper with a stand-in btstack; no daemon, radio or HMI ran")
+fx.EVIDENCE = dict(build=(p / "VERSION").read_text().strip(), scope="install/upgrade/uninstall/fault/interruption on both bases, upgrade from the published " + " and ".join(OLD) + ", guard unit lines, firewall rule insertion, real wrapper with a stand-in btstack; no daemon, radio or HMI ran")
 sys.argv = [sys.argv[0], *rest]; fx.main()

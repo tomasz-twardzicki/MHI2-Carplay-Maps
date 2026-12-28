@@ -18,6 +18,10 @@ OLD = "Custom/carplay_mu1367_wireless_native/"
 BRIDGE = "mnt/app/carplaymaps/altscreen-most-bridge"   # the layer puts the steady-PTS bridge here (790: the omonob 790 bridge)
 CORE, PROF = "mnt/app/carplaymaps/core.so", "mnt/app/carplaymaps/PROFILE"
 P790 = "-790-" in (BUILD / "sd-card/Custom/carplay_mu1367_openwl/VERSION").read_text()   # the AID 790 build also swaps core.so and PROFILE
+# v1.5.5's own core, and the layer's (cable keyframe interval 4, dash thread priority 13)
+CORE4 = (BUILD / "sd-card/Custom/carplay_mu1367_openwl/payload/core.so").read_bytes()
+with zipfile.ZipFile(BASE) as _z: CORE155 = _z.read("Custom/carplay_mu1367_guidance_v3/7/core.so")
+assert sha(CORE155) == "8a5dc031692235ac6f12ad29aec03199f916db7ce0ed2de93e351be931b9e05f"
 
 
 def car_lsd():
@@ -76,7 +80,7 @@ class T(unittest.TestCase):
     def base(self, name):
         shutil.rmtree(self.r, ignore_errors=True)
         for path, data in BASES[name].items(): self.put(path, data).chmod(0o755 if path in (LSD, WRAP, BRIDGE) else 0o644)
-        self.put("ifs/lsd.jxe", b"x"); self.put(PROF, b"MU1367/791\n"); self.put(CORE, b"v1.5.5 791 core stand-in\n"); self.put("btname", b"other"); self.put("btpid", b"100\n")
+        self.put("ifs/lsd.jxe", b"x"); self.put(PROF, b"MU1367/791\n"); self.put(CORE, CORE155); self.put("btname", b"other"); self.put("btpid", b"100\n")
         self.put("mnt/app/eso/bin/apps/btstack", (FW / "stock-btstack").read_bytes())
         u = self.put("mnt/app/armle/sbin/uaputl", UAPUTL); u.chmod(0o755)
         for d in ("ramdisk", "mnt/persist", "mnt/ota", "dev/shmem", "mnt/app/eso/hmi/lsd/jars"): (self.r / d).mkdir(parents=True, exist_ok=True)
@@ -238,15 +242,20 @@ class T(unittest.TestCase):
         conf = lambda n: dict(l.split(" = ", 1) for l in (self.p / "payload" / n).read_text().splitlines() if l[:1] != "#" and " = " in l)
         a, w = conf("airplayd.conf"), conf("wlcpd.conf")
         self.assertEqual((a["cluster_enable"], a["cluster_map"], w["now_playing"], w["wcp_dir"], w["rg_mailbox_path"]), ("yes", "yes", "yes", "/ramdisk/wcp-rg", "/ramdisk/wcp-rg/latest.bin"))
-        self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"], a["keyframe_min_ms"]), ("1", "5", "13", "100"))   # 5 with the steady bridge: s3-r5
+        self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"], a["keyframe_min_ms"]), ("1", "3", "13", "100"))   # 3: Karan's drives, v1.7.2-e
         self.assertEqual((a["map_control_port"], a["tap_guard_ms"]), ("7032", "150"))   # v1.7.1-e: dash zoom, tap guard
-        geo = ("1010", "376", "202", "75", "202", "16", "606", "344") if P790 else ("800", "480", "240", "144", "240", "60", "320", "340")
+        geo = ("1010", "376", "202", "75", "202", "16", "606", "344") if P790 else ("800", "480", "160", "96", "160", "20", "480", "440")   # 791: the cable core's own, v1.7.2-e
         self.assertEqual(tuple(a.get(k, d) for k, d in zip(("alt_width", "alt_height", "alt_width_mm", "alt_height_mm", "alt_safe_x", "alt_safe_y", "alt_safe_w", "alt_safe_h"), geo)), geo)
+        self.assertEqual(a["alt_fps"], "30" if P790 else "40")
+        if not P790: self.assertEqual(a["alt_url"], "maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=no&showSpeedLimit=no")
         self.base("car"); self.act("install"); self.assertEqual((self.r / BRIDGE).read_bytes(), (self.p / "payload/altscreen-most-bridge").read_bytes())
         if P790:
             self.assertEqual(sha((self.r / BRIDGE).read_bytes())[:8], "6c5210ca"); self.assertEqual(sha((self.r / CORE).read_bytes())[:8], "97ccb829")
             self.assertEqual((self.r / PROF).read_bytes(), b"MU1367/790\n")
-        else: self.assertEqual((self.r / CORE).read_bytes(), b"v1.5.5 791 core stand-in\n")
+        else:
+            self.assertEqual((self.r / CORE).read_bytes(), CORE4); self.act("uninstall"); self.original()
+            self.reboot(); self.put(CORE, b"another core"); self.before = self.snap()   # not v1.5.5's: installed over, the core kept
+            self.assertIn("OPENWL_CABLE_CORE_IS_NOT_V155_KEPT_AS_IT_IS", self.act("install")); self.assertEqual((self.r / CORE).read_bytes(), b"another core")
         self.assertTrue(os.access(self.r / BRIDGE, os.X_OK)); self.act("uninstall"); self.original()   # 150 froze the AID map (s3-r2), 10 smudged it (s3-r3)   # the wireless reader ignores every other component
 
     def test_logs_never_hold_secrets_and_removal_waits_for_the_phone(self):

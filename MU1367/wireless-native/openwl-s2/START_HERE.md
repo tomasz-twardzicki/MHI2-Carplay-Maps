@@ -1,8 +1,8 @@
-# Wireless CarPlay layer for MU1367 (v1.7.1-e)
+# Wireless CarPlay layer for MU1367 (v1.7.2-e)
 
 For MU1367 (K4525 or P4521) with CarPlay Maps v1.5.5 and profile **791**. The installer refuses anything else.
 
-This is the wireless layer of CarPlay Maps v1.7.1-e. Normally the CarPlay Maps INSTALL action runs it for you; see that
+This is the wireless layer of CarPlay Maps v1.7.2-e. Normally the CarPlay Maps INSTALL action runs it for you; see that
 package's START_HERE.md. Its own menu (Customization > OpenWL-Wireless-Test) is for development only.
 
 ## What it does
@@ -32,12 +32,15 @@ There are no trial starts any more. What protects the unit:
 - Switch files in `/mnt/persist/wlcp`: `ENABLED`, `BT_CLIENT_ON`, `BT_RELEASE_ON`, `DNSMASQ_AUTH_OFF` (upstream's
   defaults), and `HFP_DROP_ON` (the phone's Bluetooth calls link is dropped during a wireless session; A2DP is dropped
   without a switch).
-- Receiver: cluster map on, `alt_keyframe_frames = 5`, `prio_main = 13`, `map_control_port = 7032` (steering-wheel zoom
+- Receiver: cluster map on, `alt_keyframe_frames = 3`, `alt_fps = 40`, the cluster safe area and size of the cable,
+  `prio_main = 13`, `map_control_port = 7032` (steering-wheel zoom
   from the HMI during a session), `tap_guard_ms = 150`.
 - At every daemon start the supervisor appends `name = Volkswagen` to every daemon's config. For airplayd it also appends
   the unit's own icon `/etc/eso/media/carplay_oemicon.png` (only up to 8 KB) and `right_hand_drive` from CarPlay Maps'
   `cpmap-driver-side.state`.
-- The AID bridge of CarPlay Maps is replaced by the steady-PTS build (also used on cable); UNINSTALL puts the original back.
+- The AID bridge of CarPlay Maps is replaced by the steady-PTS build (also used on cable), and its
+  `core.so` by the same file with a cable keyframe interval of 4 instead of 5 and its
+  dash receiver thread at priority 13 instead of 10. UNINSTALL puts both originals back.
 
 Source: `source/` in this folder (GPL-3.0): the port patch against upstream WL `96de83c`, this layer's scripts and the
 bridge source.

@@ -14,14 +14,26 @@ PROFILE = sys.argv[5] if len(sys.argv) > 5 else "791"
 assert PROFILE in ("790", "791")
 # AID 790, from BASE (its Custom/carplay_mu1367_input_profile/790/payload): the matched upstream pair; the v1.5.5 supervisor stays
 CORE790_SHA = "97ccb829f996b74305099ca54e6f4a693a17381b391d170c1227f44e49ff0769"
+# v1.5.5's 791 core (all four variants of its main layer) and the same with cable keyframe interval 4 and dash thread priority 13
+CORE155_SHA = "8a5dc031692235ac6f12ad29aec03199f916db7ce0ed2de93e351be931b9e05f"
+CORE_CABLE_SHA = "7f1ed7ec79b44eeafa130aef44389b17b8f4760a7405e9f2e07daa20988013eb"
+# Karan's code for passive_listener_thread, the cable's dash receiver, run once per dash connection. In C:
+#   get = pthread_getschedparam(self = pthread_self(), &policy, &param); if (get) return;      /* each found with dlsym(RTLD_NEXT) */
+#   before = param.sched_priority; if (before < 13) { param.sched_priority = 13; status = pthread_setschedparam(self, policy, &param); }
+#   log_capture("alt-rx-prio", before, 13, status);
+# It takes the room of write_capture_file (0x8f4c, 236 bytes: debug dumps to /ramdisk), whose first instruction becomes "bx lr".
+CORE_PRIO = bytes.fromhex(
+    "1eff2fe1f0402de954d04de290108fe2210000eb0040b0e11d00000a8d108fe21d0000eb0050b0e11900000a93108fe2190000eb0060b0e11500000a"
+    "34ff2fe10040a0e10c108de210208de235ff2fe1000050e30e00001a10709de50d0057e3050000aa0d30a0e310308de50400a0e10c109de510208de2"
+    "36ff2fe10010a0e3f000cde151008fe20710a0e10d20a0e359e1ffeb54d08de2f080bde80200e0e338e0ffea707468726561645f73656c6600707468"
+    "726561645f6765747363686564706172616d00707468726561645f7365747363686564706172616d00616c742d72782d7072696f000000a0")
 BRIDGE790_SHA = "6c5210cac43699caf027b1f217dc39f4fe87c8b2aee3fa6366c20856772f9c35"
 PROFILE791_SHA = "cf6e2b536ff72d8fe339b4d3da708166211ee17f8bb7d92669e39380529c5e49"   # "MU1367/791\n", written by the v1.5.5 installer
-VERSION = "v1.7.1-e"   # the wireless layer of CarPlay Maps v1.7.1-e (MU1367/wireless-native/v171)
-STEADY_SHA = "eb3b51728f6c417bd471a20d0e55d13c6c7b517a457302040c760c4db2b80fff"   # build-bridge.py, -DALTSCREEN_STEADY_PTS
-REFPROBE_SHA = "02beb4619a193432443f9483a4539318d5ada17eff1aeec6ee3e86e3300c2237"   # build-bridge.py refprobe (test ref1, 2026-12-22)
+VERSION = "v1.7.2-e"   # the wireless layer of CarPlay Maps v1.7.2-e (MU1367/wireless-native/v172)
+STEADY_SHA = "6d26a8fa4cf8a87d6e459e0c8fbb2d23a3e691df35c8d2b09e0759f7d30271a1"   # build-bridge.py, -DALTSCREEN_STEADY_PTS, lead 200 ms
 ROOT = "carplay-mu1367-openwl-s2"   # kept from stage 2: the installer archives its uninstalled snapshot
-UPSTREAM = "96de83c"   # WL 202612201429 (release v2.2.2), merged into the port in wlcp-v171
-WL = TC / "wlcp-v171"
+UPSTREAM = "96de83c"   # WL 202612201429 (release v2.2.2), merged into the port in wlcp-v171; wlcp-v172 = that + the keyframe pause
+WL = TC / "wlcp-v172"
 sha = lambda b: hashlib.sha256(b).hexdigest()
 HMI_SHA = "f5ae0688470dcf3b6f27dd96273a4578e8f604f0348a0c23e5d63e4a096db574"
 BTSTACK = "dd80ce8f6d95589cc4db6674150a595b8412d132e2d9e689fbfe9f72e5789251"
@@ -52,7 +64,7 @@ assert not OUT.exists(), "use a fresh output directory"
 sys.path.insert(0, str(WL / "card"))
 import wlcp_card as card  # noqa: E402  (the pinned upstream generator; it checks every binary's hash)
 
-os.environ.setdefault("WLCP_STAMP", "202612211800")   # the clone holds our uncommitted port; the binaries are pinned by hash
+os.environ.setdefault("WLCP_STAMP", "202612280100")   # the clone holds our uncommitted port; the binaries are pinned by hash
 tmp = Path(tempfile.mkdtemp()) / "gen"
 card.generate(tmp)
 bt = {f.name: f.read_bytes() for f in (tmp / "payload/bt").iterdir()}
@@ -104,11 +116,12 @@ assert {"cluster_enable", "cluster_map", "cluster_retake_ms"} <= set(card.conf_k
 assert bt["airplayd.conf"].count(b"\nprio_main = 0\n") == 1
 # s3-r3 logs: the loop that forwards touches ran at 10 with the HMI and stalled up to 2.6 s; 13 is the receiver's own default
 bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nprio_main = 0\n", b"\nprio_main = 13\n")
-# a full picture every 5 frames, as the factory AID encoder (nv_frames_per_gop 5), with the steady-PTS bridge below: openwl-s3-r5
-# drive 2026-12-18 "almost perfect" (20 alone: better, not perfect, s3-r4; 150 froze it, s3-r2; 10 with the old bridge smudged it, s3-r3)
+# a keyframe request after every 3 frames without one (one IDR in about 4): a slip of the AID's own decoder stays visible only until
+# the next IDR. Karan's drives 2026-12-24 to 27, v1.7.1-e with 5 against 3: broken frames on zoom spam almost gone, same bitrate.
+# Earlier values: 20 not perfect (s3-r4), 150 froze it (s3-r2), 10 with the old bridge smudged it (s3-r3), 5 = v1.7.0-e and v1.7.1-e
 assert bt["airplayd.conf"].count(b"\nalt_keyframe_frames = 10\n") == 1
-bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nalt_keyframe_frames = 10\n", b"\nalt_keyframe_frames = 5\n")
-# keyframe_min_ms 100 lets every 5th frame through up to 50 fps
+bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nalt_keyframe_frames = 10\n", b"\nalt_keyframe_frames = 3\n")
+# keyframe_min_ms 100 lets every 4th frame through up to 40 fps
 assert bt["airplayd.conf"].count(b"\nkeyframe_min_ms = 100\n") == 1
 bt["airplayd.conf"] += b"# MU1367 stage 3: the phone's map goes to the installed CarPlay Maps cluster path\ncluster_enable = yes\ncluster_map = yes\ncluster_retake_ms = 300\n"
 # v1.7.1-e: steering-wheel zoom: the HMI sends zoom-in/zoom-out to the cable hook's port; airplayd takes it only during a wireless
@@ -120,6 +133,14 @@ if PROFILE == "790":
     # 30 fps as omonob's 790 wireless receiver asked (v75-wireless-display.conf). Later lines win.
     bt["airplayd.conf"] += (b"# MU1367 AID 790\nalt_width = 1010\nalt_height = 376\nalt_width_mm = 202\nalt_height_mm = 75\nalt_fps = 30\n"
                             b"alt_safe_x = 202\nalt_safe_y = 16\nalt_safe_w = 606\nalt_safe_h = 344\n")
+else:
+    # v1.7.2-e, from Karan's car (AID 791): the cable core's own cluster (create_area(160, 20, 480, 440), 40 fps, no ETA, manoeuvre or
+    # speed limit card), so the map sits in the same place on wireless and on cable
+    assert bt["airplayd.conf"].count(b"\nalt_fps = 30\n") == 1
+    bt["airplayd.conf"] = bt["airplayd.conf"].replace(b"\nalt_fps = 30\n", b"\nalt_fps = 40\n")
+    bt["airplayd.conf"] += (b"# MU1367 v1.7.2-e: the cluster as on cable\nalt_safe_x = 160\nalt_safe_y = 20\nalt_safe_w = 480\nalt_safe_h = 440\n"
+                            b"alt_width_mm = 160\nalt_height_mm = 96\n"
+                            b"alt_url = maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=no&showSpeedLimit=no\n")
 jar = (WL / "out/v171-hmi/pmcp-wl.jar").read_bytes()
 tile = (TC / "out/hmi/uitune-nowplaying-wl.jar").read_bytes()
 assert sha(jar) == HMI_SHA and sha(tile) == TILE_SHA
@@ -132,9 +153,17 @@ with zipfile.ZipFile(BASE) as z:
     assert sha(z.read("Custom/carplay_mu1367_wireless_native/payload/btstack_wrap.sh")) == OLD_WRAP
     guide, audio = (z.read("Custom/carplay_mu1367_health/payload/CarPlayMU1367%s.jar" % n) for n in ("Guidance", "Audio"))
     fetch = z.read("Custom/carplay_mu1367_wireless_native/payload/wireless-artwork-fetch")
+    core155 = z.read("Custom/carplay_mu1367_guidance_v3/7/core.so")   # byte-identical to v1.5.5's
     core790, bridge790 = (z.read("Custom/carplay_mu1367_input_profile/790/payload/" + n) for n in ("core.so", "altscreen-most-bridge"))
-assert (sha(core790), sha(bridge790)) == (CORE790_SHA, BRIDGE790_SHA)
-assert (sha(guide), sha(audio), sha(fetch)) == (GUIDE_SHA, AUDIO_SHA, FETCH_SHA)
+assert (sha(core790), sha(bridge790), sha(core155)) == (CORE790_SHA, BRIDGE790_SHA, CORE155_SHA)
+# Two patches, not a rebuild: the bytes of Karan's builds. cpvc_display_idr(): the fallback "movweq #5" of the frame producer (0x7cb0)
+# and of the stream-settings log line (0x3c48) -> #4 (driven; a stream-test.conf, idr 5 to 15, still wins). The dash receiver thread ran
+# at 10 with the HMI and the navigation; airplayd does the same job on wireless at 13: the call at 0x82f4 goes to CORE_PRIO.
+core = bytearray(core155)
+for at, old, new in ((0x7cb0, "05900003", "04900003"), (0x3c48, "05700003", "04700003"), (0x82f4, "140300eb", "150300eb")):
+    assert core[at:at + 4].hex() == old; core[at:at + 4] = bytes.fromhex(new)
+core[0x8f4c:0x8f4c + len(CORE_PRIO)] = CORE_PRIO
+core = bytes(core); assert sha(core) == CORE_CABLE_SHA
 (L / "verify").write_bytes(verify)
 (L / "merge-openwl.sh").write_text(once(once(once((H / "merge-openwl.sh").read_text(), "@JAR@", JAR), "@GUIDE@", GUIDE), "@AUDIO@", AUDIO).replace("@TILE@", TILE))
 (L / "actions.sh").write_text(once((H / "actions.sh").read_text(), "@ROOT@", ROOT))
@@ -155,9 +184,12 @@ copy("/mnt/app/eso/hmi/lsd/jars/" + AUDIO, audio, 644)
 copy("/mnt/app/eso/hmi/lsd/jars/" + TILE, tile, 644)
 copy("/mnt/app/carplay-mu1367-wireless-media/wireless-artwork-fetch", fetch, 755, 'absent "$2" || check "$2" ' + FETCH_SHA)
 # the AID bridge of the installed CarPlay Maps, whichever build: the snapshot gives back its exact bytes (also used on cable)
-steady = STEADY.read_bytes(); assert sha(steady) in (STEADY_SHA, REFPROBE_SHA)
+steady = STEADY.read_bytes(); assert sha(steady) == STEADY_SHA
 if PROFILE == "791":
     copy("/mnt/app/carplaymaps/altscreen-most-bridge", steady, 755, 'regular "$2"')
+    # the cable's core with keyframe interval 4 and thread priority 13: only over v1.5.5's own; any other core stays as it is (v1.7.1-e installed over it too)
+    copy("/mnt/app/carplaymaps/core.so", core, 644, 'regular "$2"')
+    rows[-1] = rows[-1][:3] + ('if check "$(target "$1")" %s;then %s;else echo OPENWL_CABLE_CORE_IS_NOT_V155_KEPT_AS_IT_IS;cp "$(target "$1")" "$2";fi' % (CORE155_SHA, rows[-1][3]),)
 else:
     # the 791 bridge left static noise on a 790 cluster (overlay-790 test 1); this one is the pair of the core below
     copy("/mnt/app/carplaymaps/altscreen-most-bridge", bridge790, 755, 'regular "$2"')
@@ -222,6 +254,6 @@ shutil.copy2(WL / "NOTICE", src)
 name = "MU1367_%s_%s.zip" % (PROFILE, VERSION)
 with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_DEFLATED) as z:
     for f in sorted(sd.rglob("*")):
-        if f.is_file(): z.writestr(zipfile.ZipInfo(str(f.relative_to(sd)), (2026, 12, 21, 0, 0, 0)), f.read_bytes(), zipfile.ZIP_DEFLATED)
+        if f.is_file(): z.writestr(zipfile.ZipInfo(str(f.relative_to(sd)), (2026, 12, 28, 0, 0, 0)), f.read_bytes(), zipfile.ZIP_DEFLATED)
 (OUT / (name + ".sha256")).write_text("%s  %s\n" % (sha((OUT / name).read_bytes()), name))
 print(build, len(rows), "targets", OUT / name)

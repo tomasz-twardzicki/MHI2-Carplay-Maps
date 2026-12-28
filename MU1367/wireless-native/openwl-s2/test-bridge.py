@@ -9,7 +9,7 @@ import importlib.util, json, os, re, subprocess, sys
 from pathlib import Path
 
 H = Path(__file__).resolve().parent
-LEAD, MIN_LEAD, STEP = 9000, 4500, 2250
+LEAD, MIN_LEAD, STEP = 18000, 4500, 2250
 
 
 def inside(o, syn):
@@ -86,7 +86,7 @@ def main():
         f = r[n]["frames"]; leads = [x[1] for x in f]
         print("%s: %d/%d frames, lead %d..%d ticks, %d pts-rebase" % (n, len(f), r[n]["sent"], min(leads), max(leads), r[n]["log"].count("pts-rebase")))
     s = r["steady"]; f = s["frames"]; leads = [x[1] for x in f]; steps = [b[0] - a[0] for a, b in zip(f, f[1:])]
-    check("pts-mode=steady lead=9000 min-step=2250" in s["log"] and "pts-mode" not in r["stock"]["log"], "only the steady build says so in its log")
+    check("pts-mode=steady lead=18000 min-step=2250" in s["log"] and "pts-mode" not in r["stock"]["log"], "only the steady build says so in its log")
     check(len(f) == s["sent"], "every frame reaches the output")
     check(min(steps) >= STEP, "PTS rises by at least 1/40 s per frame (min %d)" % min(steps))
     small = [x[1] for k, x in enumerate(f) if (k + 1) % 50 not in (1, 2, 3, 4, 5, 6, 7, 8)]   # past the big burst

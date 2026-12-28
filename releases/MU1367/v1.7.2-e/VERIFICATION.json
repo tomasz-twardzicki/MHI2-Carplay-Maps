@@ -1,0 +1,56 @@
+{
+ "package": "CarPlay_Maps_VC_MU1367_791_v1.7.2-e.zip",
+ "sha256": "ae400ca02a1ced5994245430a0884e0559140fcf0be003373339e96580bb6ad3",
+ "wireless_build": "MU1367-v1.7.2-e-b17de5134f11",
+ "date": "2026-12-28",
+ "receiver_source": {
+  "tree": "MHI2-unit-captures/toolchain/wlcp-v172, branch mu1367-v172, commit d1fc67d (published as source/mu1367-port.patch on the card)",
+  "upstream": "96de83c (WL 202612201429, release v2.2.2)",
+  "airplayd": "36eccc7f22785f505a1152ca9e558ff3e4f4d688fcdd79c663151094425ac0b8",
+  "wlcpd": "0864800c9e74577f3d0266febd5643f6573b682fb78b664aa0fd9009c7f361cb",
+  "wlcp-bonjour": "336cfc4cb2a1b1074e9b786b2b71b57ada8042d48f31a24653b974cf4b92f5eb",
+  "libwlcp_bthook_bridge.so": "2ab85a638c1d5e37d405829d4cfd2ccac32cb2e70fb8e3eef794d7730745ce89"
+ },
+ "aid_bridge": {
+  "stock_reproduced": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f",
+  "stock_rebuild_sha256": "d1ccfb79697a55f42cfb5f767d028b11eefa11906e50f740577a9075714ecedc",
+  "compared_with_compiler_name_masked": true,
+  "steady_sha256": "6d26a8fa4cf8a87d6e459e0c8fbb2d23a3e691df35c8d2b09e0759f7d30271a1",
+  "source_sha256": "97bd75fe5532955973af87a3739a370740de1294da2eec25ec32260c848ca55a",
+  "patched_source_sha256": "813d9fdfec9ac290f0f9a4f4191607eadcfd3902d1f7e41e3613df30f7784e62",
+  "flags": [
+   "-DALTSCREEN_STEADY_PTS"
+  ],
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "image_id": "sha256:93b565ff63ba51c470c1a1e70a6d16607d36df502dfb20ae63a69911f8529bea"
+ },
+ "cable_core": {
+  "v1.5.5": "8a5dc031692235ac6f12ad29aec03199f916db7ce0ed2de93e351be931b9e05f",
+  "patched": "7f1ed7ec79b44eeafa130aef44389b17b8f4760a7405e9f2e07daa20988013eb",
+  "change": "keyframe interval fallback 5 -> 4 (0x7cb0, 0x3c48); dash receiver thread raised to priority 13 (code at 0x8f4c in place of a debug dump function, call at 0x82f4). Byte-identical to Karan's prio13 build"
+ },
+ "car_tested_by_karan_on_v1.7.1-e_builds": [
+  "alt_keyframe_frames 3, alt_fps 40, the cable's cluster area and url: airplayd.conf with the same effective settings",
+  "AID bridge with a 200 ms lead: byte-identical to his patched binary, here compiled from source",
+  "cable keyframe interval 4 (his earlier core, without the priority change)"
+ ],
+ "passed": [
+  "the unchanged v1.7.1-e airplayd source rebuilds the published binary byte for byte; the new airplayd built twice, identical",
+  "airplayd/test/run_tests.sh: 16 passed, 2 skipped (no sailplay checkout), incl. the new keyframe pause test",
+  "cluster/test/run_tests.sh: passed",
+  "test/test_wlcp.sh (unit scripts and cards): 0 failed (37 static + 733 shell checks) with a short PATH. Two log checks fail when the build machine's PATH is very long (940 characters): the wrapper logs PATH and its 4 KB log rotates early; test environment only",
+  "openwl-s2/test-bridge.py: BRIDGE_STEADY_PASS with the 200 ms lead",
+  "openwl-s2/test-host.py: 11/11 (now with the real v1.5.5 core: replaced, restored; another core kept)",
+  "openwl-s2/test-qnx.py: OPENWL_S2_QNX_PASS (firmware ksh/awk in QNX QEMU, incl. install of the published v1.7.0-e and v1.7.1-e wireless layers, upgrade with pairing kept, every v1.5.5 file back in between, uninstall)",
+  "openwl-s2/test-core-prio.py: CORE_PRIO_PASS (ARM emulator: 10 -> 13, never lowered, nothing done when a function is missing, registers and stack intact)",
+  "v172/test-host.py: 21/21 (step runner; upgrades from the published v1.7.0-e and v1.7.1-e and from Karan's last local build)",
+  "v172/test-qnx.py: V172_QNX_PASS"
+ ],
+ "not_tested": [
+  "this exact package in a car",
+  "the keyframe pause (periodic requests only, unlike Karan's own build, which paused every request) in a car",
+  "the cable dash thread priority in a car",
+  "the real v1.5.5 and v1.6.7-e installers driven by the step runner (stand-ins; byte-identical to their published, tested versions)",
+  "P4521 with wireless"
+ ]
+}

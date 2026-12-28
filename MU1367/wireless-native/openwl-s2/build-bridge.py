@@ -31,6 +31,8 @@ def steady_source(s):
     (cable drive 2026-12-19: a 116 KB frame behind a queue of 1135 packets, 139 ms, came after its 100 ms PTS: a cut frame)."""
     assert sha(s.encode()) == SOURCE_SHA
     s = once(s, "#define PTS_MIN_LEAD_90K 4500ULL\n", "#define PTS_MIN_LEAD_90K 4500ULL\n#define STEADY_PTS_MIN_STEP_90K 2250ULL\n#define STEADY_PTS_LINK_MARGIN_90K 2250ULL\n")
+    # v1.7.2-e: 200 ms instead of 100: the AID gets twice as long to receive and decode a frame (drives 2026-12-24 to 27, both paths)
+    s = once(s, "#define PTS_TARGET_LEAD_90K 9000ULL\n", "#define PTS_TARGET_LEAD_90K 18000ULL\n")
     s = once(s, "    if (media_timestamp_ntp) {\n        if (g_media_origin_ntp == 0) {",
              "#ifdef ALTSCREEN_STEADY_PTS\n    pts = next_transport_pts_origin();\n"
              "    {\n        uint64_t link = ((uint64_t)queue_count(&g_queue) + annexb_size / 184U + 2U) * TRANSPORT_TICKS_NUMERATOR /\n"

@@ -1,6 +1,6 @@
 #!/bin/ksh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# openwl layer (v1.7.1-e): install -> restart; wireless CarPlay is on from that start. See START_HERE.md.
+# openwl layer (v1.7.2-e): install -> restart; wireless CarPlay is on from that start. See START_HERE.md.
 # upgrade: takes an earlier build off like uninstall but keeps /mnt/persist/wlcp (identity and phone pairing) for the next install.
 set -u
 ACTION=${1:-status}
