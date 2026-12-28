@@ -257,6 +257,7 @@ class T(unittest.TestCase):
         self.assertEqual((a["cluster_enable"], a["cluster_map"], w["now_playing"], w["wcp_dir"], w["rg_mailbox_path"]), ("yes", "yes", "yes", "/ramdisk/wcp-rg", "/ramdisk/wcp-rg/latest.bin"))
         self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"], a["keyframe_min_ms"], w["car_gps"]), ("1", "3", "13", "100", "yes"))   # 3: Karan's drives, v1.7.2-e
         self.assertEqual((a["map_control_port"], a["tap_guard_ms"]), ("7032", "150"))   # v1.7.1-e: dash zoom, tap guard
+        self.assertEqual(a["wired_quiet_s"], "16")   # v1.7.3: past the MFi chip's gap after the cable
         geo = ("1010", "376", "202", "75", "202", "16", "606", "344") if P790 else ("800", "480", "160", "96", "160", "20", "480", "440")   # 791: the cable core's own, v1.7.2-e
         self.assertEqual(tuple(a.get(k, d) for k, d in zip(("alt_width", "alt_height", "alt_width_mm", "alt_height_mm", "alt_safe_x", "alt_safe_y", "alt_safe_w", "alt_safe_h"), geo)), geo)
         self.assertEqual(a["alt_fps"], "30" if P790 else "40")

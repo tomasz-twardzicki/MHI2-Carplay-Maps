@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The v1.7.3-e step runner under the firmware's own ksh, grep and cat in QNX QEMU, with stand-ins for every child
+"""The v1.7.3 step runner under the firmware's own ksh, grep and cat in QNX QEMU, with stand-ins for every child
 installer (the wireless layer has its own QEMU test). test-qnx.py V173_OUT_DIR --setup FIRMWARE_FIXTURE_DIR
 --toolchain DIR --output FRESH_DIR"""
 import hashlib, importlib.util, sys
@@ -127,5 +127,5 @@ echo V173_QNX_PASS
 '''
 spec = importlib.util.spec_from_file_location("fixture", H.parent / "tests/receiver-alt-gate.py"); fx = importlib.util.module_from_spec(spec); spec.loader.exec_module(fx)
 fx.SOURCE = "int fixture_no_receiver_execution;\n"; fx.EXTRA_FILES = extra; fx.IFS_EXTRA = ifs; fx.RUN_SCRIPT = script; fx.PASS_MARKER = "V173_QNX_PASS"
-fx.EVIDENCE = dict(package="v1.7.3-e", scope="step runner only, stand-in child installers, real merge-openwl.sh dry run; firmware ksh/grep/cat/awk")
+fx.EVIDENCE = dict(package="v1.7.3", scope="step runner only, stand-in child installers, real merge-openwl.sh dry run; firmware ksh/grep/cat/awk")
 sys.argv = [sys.argv[0], *rest]; fx.main()

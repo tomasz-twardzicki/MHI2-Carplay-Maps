@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Host test of the v1.7.3-e step runner: test-host.py V173_OUT_DIR OPENWL_BUILD_DIR BASE_TEST5_R3_ZIP FIRMWARE_FIXTURE_DIR
+"""Host test of the v1.7.3 step runner: test-host.py V173_OUT_DIR OPENWL_BUILD_DIR BASE_TEST5_R3_ZIP FIRMWARE_FIXTURE_DIR
 The real wireless layer runs on a fake unit; the v1.5.5 and v1.6.7-e installers are stand-ins that record their calls
 (their own tests cover them, and the card holds them byte-identical)."""
 import importlib.util, os, shutil, subprocess, sys, unittest, zipfile

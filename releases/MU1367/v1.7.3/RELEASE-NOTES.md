@@ -1,7 +1,7 @@
-# CarPlay Maps v1.7.3-e — MU1367 / 791
+# CarPlay Maps v1.7.3 — MU1367 / 791
 
-Experimental. CarPlay Maps v1.5.5 plus native wireless CarPlay, installed and removed through one set of actions.
-This release is v1.7.2-e with the car's GPS over wireless and four stability fixes.
+Stable release. CarPlay Maps v1.5.5 plus native wireless CarPlay, installed and removed through one set of actions.
+This release is v1.7.2-e with the car's GPS over wireless and five stability fixes.
 
 **Thanks to Karan**, who found the causes in extensive tests on their own car (K4525, AID 791), wrote or adapted every
 change below, and sent the logs, source and test builds this release is made from.
@@ -15,6 +15,7 @@ change below, and sent the logs, source and test builds this release is made fro
 | Cluster no longer sticks on its loading screen after a short ignition off | three ignition changes, all fine |
 | First wireless connection after a restart no longer drops | one restart, fine |
 | CarPlay no longer stays frozen for minutes when the phone stops answering | installed, the freeze has not come back yet |
+| Going from cable to wireless connects at the first try | cause found in the logs (4 of 7 switches failed); the new wait is not tried in a car yet |
 
 - **Car GPS over wireless.** On cable, the phone always got the position from VW's navigation. Over wireless it had to use
   its own GPS. Now it gets the car's position about once a second, and Karan reports that the arrow sits better on the road.
@@ -30,6 +31,10 @@ change below, and sent the logs, source and test builds this release is made fro
 - **Frozen CarPlay.** Taps and zoom could stay dead for minutes while picture and sound went on, because the phone had
   stopped answering. The session now ends after about 13 seconds so that the phone can reconnect. During a call it waits
   until the call is over. Why the phone stops answering is not known.
+- **From cable to wireless.** About 8 to 15 seconds after the cable comes out, the unit's Apple authentication chip does not
+  answer. Wireless came back after 6 seconds, so the phone often connected in that gap and was dropped, and CarPlay took 35
+  to 75 seconds to return. Wireless now waits 16 seconds. The switch should take about 25 seconds every time. A lucky switch
+  used to take 13.
 
 ## Also confirmed
 
@@ -45,7 +50,8 @@ and the v1.6.8-e test builds. See *It installs over* in START_HERE.md.
 ## Known issues and limits
 
 - This exact package has host and emulator tests only. Karan tested the changes as local builds on top of v1.7.2-e. The
-  drives were with the GPS part; the four fixes were tested parked.
+  drives were with the GPS part; the first four fixes were tested
+  parked, and the longer wait after the cable has not been tried in a car.
 - Not in a car yet: sending the first position at once when the car sets off.
 - The speed shown in the map app follows slowly and may read about 4% low over wireless. The GPS has not been compared with
   cable on the same road yet.

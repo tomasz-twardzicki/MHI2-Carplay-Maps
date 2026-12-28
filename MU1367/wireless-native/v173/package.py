@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build the CarPlay Maps v1.7.3-e SD card and ZIP from published inputs, without rebuilding them.
+"""Build the CarPlay Maps v1.7.3 SD card and ZIP from published inputs, without rebuilding them.
 Usage: package.py V155_ZIP V167E_ZIP OPENWL_BUILD_DIR OUT_DIR (fresh) [790]
   V155_ZIP          the published CarPlay_Maps_VC_MU1367_791_v1.5.5.zip (pinned): the whole card, unchanged installers
   V167E_ZIP         the published CarPlay_Maps_VC_MU1367_790_791_v1.6.7-e.zip (pinned): its Custom/ only, nested, to take a
                     v1.6.x wireless layer off with its own tested removal
-  OPENWL_BUILD_DIR  the output of ../openwl-s2/assemble.py at VERSION v1.7.3-e: the wireless layer
+  OPENWL_BUILD_DIR  the output of ../openwl-s2/assemble.py at VERSION v1.7.3: the wireless layer
   790               the AID 790 card: OPENWL_BUILD_DIR is assemble.py's 790 build; START_HERE and the notes get AID790.md"""
 import hashlib, json, shutil, sys, zipfile
 from pathlib import Path
 
 H = Path(__file__).resolve().parent
 V155, V167, OWL, OUT = (Path(x).resolve() for x in sys.argv[1:5])
-VERSION = "v1.7.3-e"
+VERSION = "v1.7.3"
 PROFILE = sys.argv[5] if len(sys.argv) > 5 else "791"
 assert PROFILE in ("790", "791")
 V155_SHA = "13ffc6915af415f0904e1f43fea32c1978ce57412dc75a18e5717f056ec1692f"
@@ -42,7 +42,7 @@ for n, data in nested.items():
     (sd / n).parent.mkdir(parents=True, exist_ok=True); (sd / n).write_bytes(data)
 (sd / NEST / "README.md").write_text(
     "# v1.6.7-e removal path\n\nThe unchanged `Custom/` folder of the published CarPlay Maps v1.6.7-e (ZIP SHA-256 `%s`).\n"
-    "CarPlay Maps v1.7.3-e uses it only to take a v1.6.x wireless layer off (its *Remove latest update* and *complete OEM\n"
+    "CarPlay Maps v1.7.3 uses it only to take a v1.6.x wireless layer off (its *Remove latest update* and *complete OEM\n"
     "restore*) before it installs v1.5.5 and the new wireless layer. Do not run anything here by hand.\n" % V167_SHA)
 shutil.copytree(owl, sd / "Custom/carplay_mu1367_openwl")
 L = sd / "Custom/carplay_mu1367_v173"
@@ -90,14 +90,14 @@ for n in ("START_HERE.md", "RELEASE-NOTES.md"):
 if PROFILE == "790":
     aid = (H / "AID790.md").read_text()
     s = (sd / "START_HERE.md").read_text()
-    s = once(s, "# CarPlay Maps v1.7.3-e for MU1367 / AID 791", "# CarPlay Maps v1.7.3-e for MU1367 / AID 790")
+    s = once(s, "# CarPlay Maps v1.7.3 for MU1367 / AID 791", "# CarPlay Maps v1.7.3 for MU1367 / AID 790")
     s = once(s, "with the 12.3 inch AID (791)", "with the AID 790 (see *AID 790* below)")
-    s = once(s, "AID 790 is not supported by v1.7.3-e.\n", "")
-    s = once(s, "**MU1367 / 791 v1.7.3-e**", "**MU1367 / 790 v1.7.3-e**")
+    s = once(s, "AID 790 is not supported by v1.7.3.\n", "")
+    s = once(s, "**MU1367 / 791 v1.7.3**", "**MU1367 / 790 v1.7.3**")
     s = once(s, "\n## Install\n", "\n" + aid + "\n## Install\n")
     (sd / "START_HERE.md").write_text(s)
     r = (sd / "RELEASE-NOTES.md").read_text()
-    r = once(r, "# CarPlay Maps v1.7.3-e — MU1367 / 791\n", "# CarPlay Maps v1.7.3-e — MU1367 / 790\n")
+    r = once(r, "# CarPlay Maps v1.7.3 — MU1367 / 791\n", "# CarPlay Maps v1.7.3 — MU1367 / 790\n")
     r = once(r, "- AID 790 is not supported; a v1.6.x unit on the 790 profile goes back to 791.\n", "- AID 790: see the section below.\n")
     (sd / "RELEASE-NOTES.md").write_text(r.rstrip("\n") + "\n\n" + aid)
 (sd / "MU1367_RELEASE_MANIFEST.json").rename(sd / "BASELINE_V155_MU1367_RELEASE_MANIFEST.json")

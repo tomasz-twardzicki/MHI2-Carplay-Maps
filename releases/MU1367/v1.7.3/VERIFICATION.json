@@ -1,7 +1,7 @@
 {
- "package": "CarPlay_Maps_VC_MU1367_791_v1.7.3-e.zip",
- "sha256": "4e9c49a6316a49b1104c354c90cd7604972ae27e85d6df524a2ea048b7a83583",
- "wireless_build": "MU1367-v1.7.3-e-9e694be1f8af",
+ "package": "CarPlay_Maps_VC_MU1367_791_v1.7.3.zip",
+ "sha256": "a52dccec3bcfb808428dd166b6ee5882e3d09769540dff7451932c5fe0010601",
+ "wireless_build": "MU1367-v1.7.3-8fed44ca9768",
  "date": "2026-12-28",
  "receiver_source": {
   "tree": "MHI2-unit-captures/toolchain/wlcp-v173, branch mu1367-v173, commit 929ccba (published as source/mu1367-port.patch on the card)",
@@ -36,13 +36,15 @@
   "openwl-s2/test-qnx.py: OPENWL_S2_QNX_PASS on the 791 and the 790 build (firmware ksh/awk in QNX QEMU; on 791 with upgrades from the published v1.7.0-e, v1.7.1-e and v1.7.2-e layers). The emulator ran out of RAM under load at first (it returns memory late, the v1.7.2-e layer does the same); the test now waits for free memory",
   "openwl-s2/test-supervisor.py: SUPERVISOR_PASS (hung display command, ignition off and on, off switch; the unpatched source hangs as in the car)",
   "openwl-s2/test-core-prio.py: CORE_PRIO_PASS",
-  "v173/test-host.py: 22/22 (step runner; upgrades from the published v1.7.0-e, v1.7.1-e and v1.7.2-e and from Karan's cargps5 and cargps7 builds; v1.6.x layers, v1.6.8-e test layer, v1.5.x)",
+  "v173/test-host.py: 22/22 (step runner; upgrades from the published v1.7.0-e, v1.7.1-e and v1.7.2-e and from Karan's cargps5 and cargps7 builds and the unpublished v1.7.3-e; v1.6.x layers, v1.6.8-e test layer, v1.5.x)",
   "v173/test-qnx.py: V173_QNX_PASS",
-  "both daemons read the shipped configuration files; the package builds twice byte-identical"
+  "both daemons read the shipped configuration files; the package builds twice byte-identical",
+  "the host build of airplayd with the shipped wired_quiet_s = 16 and a simulated cable: away at 14 s, listening at 18 s, back 16 s after the cable was gone"
  ],
  "not_tested": [
   "this exact package in a car",
   "a drive with the four fixes (they were tested parked)",
+  "switching from cable to wireless with wired_quiet_s = 16, in a car (Karan's logs: failures 8 to 15 s after the cable, 4 of 7 switches with the default 6)",
   "sending the first position at once when the car sets off, in a car",
   "GPS over wireless compared with cable on the same road",
   "the real v1.5.5 and v1.6.7-e installers driven by the step runner (stand-ins; byte-identical to their published, tested versions)",

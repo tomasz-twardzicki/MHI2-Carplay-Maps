@@ -1,6 +1,6 @@
 #!/bin/ksh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# CarPlay Maps v1.7.3-e for MU1367/791: one INSTALL for CarPlay Maps v1.5.5 and native wireless CarPlay.
+# CarPlay Maps v1.7.3 for MU1367/791: one INSTALL for CarPlay Maps v1.5.5 and native wireless CarPlay.
 # Every run does the next step and says when to restart; run INSTALL again after each restart until V173_COMPLETE.
 # Wireless CarPlay is on from the first start after its install (no trial start, no KEEP). An earlier wireless build is
 # taken off with the phone pairing kept, so the phone reconnects without pairing again.
@@ -256,7 +256,7 @@ owl_remove(){
 BUILD=$(cat "$OWL/VERSION" 2>/dev/null)
 case "$ACTION" in
  status)
-  say "V173_PACKAGE=v1.7.3-e WIRELESS_BUILD=$BUILD"
+  say "V173_PACKAGE=v1.7.3 WIRELESS_BUILD=$BUILD"
   if [ -e "$B" ];then say V173_RESTART_PENDING=yes;fi
   if test_layer;then say "V173_TEST_LAYER=$FOUND";fi
   if v16;then say "V173_V16_LAYER=$FOUND";fi
@@ -266,7 +266,7 @@ case "$ACTION" in
  install|uninstall|restore-oem|remove-wireless|recover-wireless) ;;
  *) fail INVALID_ACTION;;
 esac
-say "V173_ACTION=$ACTION PACKAGE=v1.7.3-e"
+say "V173_ACTION=$ACTION PACKAGE=v1.7.3"
 [ -n "$BUILD" ] && [ -s "$V155/actions.sh" ] && [ -s "$V16/actions.sh" ] || fail INCOMPLETE_SD_COPY_THE_WHOLE_ZIP
 # also a restart that a v1.7.0-e, v1.7.1-e or v1.7.2-e card still waits for
 if [ "$ACTION" != recover-wireless ];then for X in "$B" "$M/ramdisk/.cpmap-v172-reboot" "$M/ramdisk/.cpmap-v171-reboot" "$M/ramdisk/.cpmap-v170-reboot";do [ ! -e "$X" ] || fail RESTART_THE_UNIT_FIRST;done;fi

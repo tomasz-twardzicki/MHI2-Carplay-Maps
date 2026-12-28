@@ -1,6 +1,6 @@
-# CarPlay Maps v1.7.3-e for MU1367 / AID 791 — install everything with one action
+# CarPlay Maps v1.7.3 for MU1367 / AID 791 — install everything with one action
 
-**Experimental.** For MU1367 K4525 or P4521 with the 12.3 inch AID (791). It installs CarPlay Maps v1.5.5 (CarPlay on
+**Stable release.** For MU1367 K4525 or P4521 with the 12.3 inch AID (791). It installs CarPlay Maps v1.5.5 (CarPlay on
 the AID, turn guidance, song info and cover, home-screen tiles, Android Auto) and native **wireless CarPlay** (the open
 receiver, GPL-3.0). Tested in cars on K4525; P4521 is untested with wireless.
 
@@ -15,7 +15,7 @@ receiver, GPL-3.0). Tested in cars on K4525; P4521 is untested with wireless.
   the unit (one restart), then the v1.6.x wireless layer under it as above.
 
 It refuses unknown or changed files (including a changed saved controller), and a unit with a phone connected.
-AID 790 is not supported by v1.7.3-e.
+AID 790 is not supported by v1.7.3.
 
 While wireless CarPlay is installed, its layer also replaces the part of CarPlay Maps that sends the map to the
 cluster (steadier map timing), the CarPlay core (cable keyframes and priority) and the program that switches the cluster
@@ -41,7 +41,7 @@ The update also switches the *reconnect fix after restart* on (see *New switches
    about 10 seconds).
 3. Refresh the Toolbox menus and scripts from this SD (Green Menu: **Update toolbox**, or on MMX
    `/bin/ksh /fs/sda0/Toolbox/final/install_scripts.sh /fs/sda0`). Under **MQB Coding > Customization > CarPlay Maps VC**
-   the first line must read **MU1367 / 791 v1.7.3-e**.
+   the first line must read **MU1367 / 791 v1.7.3**.
 4. Select **INSTALL / update everything**. Wait for the last line. **Do not restart while it runs.**
 5. Each run does the next step. When it ends with `V173_RESTART_REQUIRED=...`, restart the unit and select INSTALL
    again. Follow the `NEXT:` line every time.
@@ -73,6 +73,9 @@ cars (the side CarPlay Maps detected). Steering-wheel zoom works on the cluster 
 After the ignition is switched off, the cluster goes back to VW's map at once. After it is switched on, CarPlay's map comes
 back after 15 seconds at the earliest. This is intended: the cluster restarts with the ignition and can hang if the picture
 changes meanwhile.
+
+After you unplug the cable, wireless CarPlay comes back after about 25 seconds. It waits on purpose: the unit cannot confirm
+itself to the phone right after the cable comes out.
 
 ## New switches
 

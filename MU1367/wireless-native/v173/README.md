@@ -1,12 +1,12 @@
-# CarPlay Maps v1.7.3-e (MU1367/791): build and test
+# CarPlay Maps v1.7.3 (MU1367/791): build and test
 
-v1.7.3-e is built from published packages, without rebuilding them:
+v1.7.3 is built from published packages, without rebuilding them:
 
 - the published **v1.5.5** ZIP, used as the whole card with unchanged installers;
 - the **v1.6.7-e** ZIP, whose `Custom/` is nested at `Custom/carplay_mu1367_v16_removal/Custom/` and used only to
   take a v1.6.x wireless layer off;
-- the wireless layer from `../openwl-s2/assemble.py` (VERSION `v1.7.3-e`; `car_gps = yes`, keyframes 3, 40 fps and the cluster area of the cable, loop priority 13, map control
-  port 7032, tap guard 150 ms), with the steady-PTS AID bridge from `../openwl-s2/build-bridge.py` (v1.5.5 bridge source
+- the wireless layer from `../openwl-s2/assemble.py` (VERSION `v1.7.3`; `car_gps = yes`, keyframes 3, 40 fps and the cluster area of the cable, loop priority 13, map control
+  port 7032, tap guard 150 ms, back 16 s after the cable), with the steady-PTS AID bridge from `../openwl-s2/build-bridge.py` (v1.5.5 bridge source
   + `-DALTSCREEN_STEADY_PTS`, with the link-time floor and a 200 ms lead), and v1.5.5's `core.so` with cable keyframe interval 4 and dash thread priority 13 (patched in place);
 - v1.5.5's cluster supervisor with Karan's `../openwl-s2/cluster-supervisor.patch` (`build-supervisor.sh`), and the guidance
   JAR of v1.6.8-e-test5-r3 with Karan's `CarPosition` (`build-guidance.py`);

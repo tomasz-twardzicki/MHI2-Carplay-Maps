@@ -1,6 +1,6 @@
 #!/bin/ksh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# openwl layer (v1.7.3-e): install -> restart; wireless CarPlay is on from that start. See START_HERE.md.
+# openwl layer (v1.7.3): install -> restart; wireless CarPlay is on from that start. See START_HERE.md.
 # upgrade: takes an earlier build off like uninstall but keeps /mnt/persist/wlcp (identity and phone pairing) for the next install.
 set -u
 ACTION=${1:-status}
@@ -44,7 +44,7 @@ copy_logs(){
 }
 # v1.7.0-e's one-shot trial, KEEP and fall-back files, and the switches upstream retired (picture, sound and mic are always on)
 OLD_FLAGS="KEEP HMI_TRIAL BT_TRIAL BT_PROBE CHECK_OK RADIO_OK STARTS FELL_BACK PROBE_AGAIN VIDEO_ON AUDIO_ON MIC_ON DISPLAY_ON METADATA_TRIAL MEDIA_DEFAULTS_2 DNSMASQ_AUTH_OFF"
-# DNSMASQ_AUTH_OFF: every build up to v1.7.2-e created it; since v1.7.3-e the hotspot address fix is on, so an install removes it
+# DNSMASQ_AUTH_OFF: every build up to v1.7.2-e created it; since v1.7.3 the hotspot address fix is on, so an install removes it
 # upstream's install defaults (BT_CLIENT_ON, BT_RELEASE_ON), plus HFP_DROP_ON: the phone's Bluetooth calls link is
 # dropped during a wireless session (calls go through CarPlay); A2DP is dropped by the HMI package without a switch
 ON_FLAGS="BT_CLIENT_ON BT_RELEASE_ON HFP_DROP_ON"

@@ -1,8 +1,8 @@
-# Wireless CarPlay layer for MU1367 (v1.7.3-e)
+# Wireless CarPlay layer for MU1367 (v1.7.3)
 
 For MU1367 (K4525 or P4521) with CarPlay Maps v1.5.5 and profile **791**. The installer refuses anything else.
 
-This is the wireless layer of CarPlay Maps v1.7.3-e. Normally the CarPlay Maps INSTALL action runs it for you; see that
+This is the wireless layer of CarPlay Maps v1.7.3. Normally the CarPlay Maps INSTALL action runs it for you; see that
 package's START_HERE.md. Its own menu (Customization > OpenWL-Wireless-Test) is for development only.
 
 ## What it does

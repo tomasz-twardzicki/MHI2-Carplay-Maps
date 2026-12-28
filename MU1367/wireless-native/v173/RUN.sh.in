@@ -1,6 +1,6 @@
 #!/bin/ksh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# CarPlay Maps v1.7.3-e: @ACTION@. Runs on MMX (from RCC through on -f mmx), from the SD that holds this package.
+# CarPlay Maps v1.7.3: @ACTION@. Runs on MMX (from RCC through on -f mmx), from the SD that holds this package.
 set -u
 M=${CPMAP_TEST_ROOT:-}
 REMOTE=no

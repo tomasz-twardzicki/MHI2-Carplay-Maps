@@ -29,7 +29,7 @@ CORE_PRIO = bytes.fromhex(
     "726561645f6765747363686564706172616d00707468726561645f7365747363686564706172616d00616c742d72782d7072696f000000a0")
 BRIDGE790_SHA = "6c5210cac43699caf027b1f217dc39f4fe87c8b2aee3fa6366c20856772f9c35"
 PROFILE791_SHA = "cf6e2b536ff72d8fe339b4d3da708166211ee17f8bb7d92669e39380529c5e49"   # "MU1367/791\n", written by the v1.5.5 installer
-VERSION = "v1.7.3-e"   # the wireless layer of CarPlay Maps v1.7.3-e (MU1367/wireless-native/v173)
+VERSION = "v1.7.3"   # the wireless layer of CarPlay Maps v1.7.3 (MU1367/wireless-native/v173)
 STEADY_SHA = "6d26a8fa4cf8a87d6e459e0c8fbb2d23a3e691df35c8d2b09e0759f7d30271a1"   # build-bridge.py, -DALTSCREEN_STEADY_PTS, lead 200 ms
 ROOT = "carplay-mu1367-openwl-s2"   # kept from stage 2: the installer archives its uninstalled snapshot
 UPSTREAM = "96de83c"   # WL 202612201429 (release v2.2.2), merged into the port in wlcp-v171; wlcp-v172 = that + the keyframe pause;
@@ -131,9 +131,12 @@ bt["airplayd.conf"] += b"# MU1367 stage 3: the phone's map goes to the installed
 # v1.7.1-e: steering-wheel zoom: the HMI sends zoom-in/zoom-out to the cable hook's port; airplayd takes it only during a wireless
 # session (the cable's dio_manager binds it otherwise). A still tap is held up to 150 ms so a late up cannot turn it into a hold.
 bt["airplayd.conf"] += b"# MU1367 v1.7.1-e: dash zoom from the HMI, tap guard\nmap_control_port = 7032\ntap_guard_ms = 150\n"
+# cable -> wireless: the MFi chip stops answering about 8 to 15 s after the cable is out, while dio_manager shuts down. With the default 6 s the
+# phone came back inside that gap and /auth-setup failed (4 of 7 switches in Karan's car). wlcpd waits for receiver-ready, without a limit.
+bt["airplayd.conf"] += b"# MU1367 v1.7.3: back 16 s after the cable is gone, once the MFi chip answers again\nwired_quiet_s = 16\n"
 bt["wlcpd.conf"] += b"# MU1367 stage 3: turn guidance, song info and cover for the CarPlay Maps HMI readers\nrg_mailbox_path = /ramdisk/wcp-rg/latest.bin\nrg_mailbox_component = 1\nwcp_dir = /ramdisk/wcp-rg\nnow_playing = yes\n"
 # Karan's car position for the phone (36 min driven, 2026-12-28); off while /mnt/persist/wlcp/CAR_GPS_OFF exists (menu)
-bt["wlcpd.conf"] += b"# MU1367 v1.7.3-e: the car's position for the phone, on the wireless session\ncar_gps = yes\n"
+bt["wlcpd.conf"] += b"# MU1367 v1.7.3: the car's position for the phone, on the wireless session\ncar_gps = yes\n"
 if PROFILE == "790":
     # the 790 cluster as its wired core declares it (790_AID10.5/tuning/README.md): 1010x376 at 5 px/mm, stock safe area;
     # 30 fps as omonob's 790 wireless receiver asked (v75-wireless-display.conf). Later lines win.
