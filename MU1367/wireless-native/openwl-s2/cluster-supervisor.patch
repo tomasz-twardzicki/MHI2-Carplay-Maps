@@ -1,0 +1,146 @@
+--- runtime/carplay_cluster_supervisor.c
++++ runtime/carplay_cluster_supervisor.c
+@@ -50,6 +50,15 @@
+ #define READY_STABLE_US 400000ULL
+ #define DISCONNECT_GRACE_US 500000ULL
+ #define RETRY_DELAY_US 2000000ULL
++#define DISPLAY_COMMAND_POLLS 300 /* of 10 ms: the time limit of one dmdt call, as in the bridge */
++
++/* The dash restarts with the ignition. On 2026-12-28 (key out for 11 s) it stayed on its loading screen until the car slept: it had
++ * CarPlay's stream while it started and was given back to VW 7 s after the ignition was on. So VW's own encoder gets the dash as
++ * soon as the ignition goes off, as without CarPlay, and nothing changes hands until the dash has been up for a while. */
++#define SLOG_PATH CPMAP_ROOT_PREFIX "/dev/slog"
++#define IGNITION_TEXT "iocHandleClampStateChanged KL15("
++#define IGNITION_OFF_PATH CPMAP_ROOT_PREFIX "/mnt/persist/wlcp/IGNITION_HANDBACK_OFF"
++#define DASH_START_US 15000000ULL
+ 
+ static volatile sig_atomic_t g_stop;
+ static pid_t g_bridge_pid = -1;
+@@ -150,20 +159,87 @@
+     unsetenv("LD_PRELOAD");
+ }
+ 
++/* The unit's system log has a line for every change of the ignition (KL15) and key (KLS) terminals. Only changes that happen while we
++ * run count; what is in the log already only says how it is now. */
++static int g_ignition = -1;          /* 1 on, 0 off, -1 not known: behave as before */
++static uint64_t g_ignition_on_us;    /* switched on while we ran: when (0 = it was on from the start) */
++
++static void ignition_poll(uint64_t now)
++{
++    static int fd = -1, primed, tries;
++    static uint64_t retry_us;
++    static char buf[16384 + 64];
++    static size_t keep;                /* the tail of the last read, in case the text is cut there */
++    int round;
++    if (fd < 0) {
++        if (tries >= 10 || now < retry_us) return;
++        fd = open(SLOG_PATH, O_RDONLY | O_NONBLOCK);
++        if (fd < 0) {
++            retry_us = now + 5000000ULL;
++            if (++tries == 10) log_event("ignition-watch-unavailable", errno, 0);
++            return;
++        }
++        fcntl(fd, F_SETFD, FD_CLOEXEC);
++    }
++    for (round = 0; round < 8; ++round) {
++        size_t length = sizeof(IGNITION_TEXT) - 1U, end, at;
++        ssize_t n = read(fd, buf + keep, 16384);
++        if (n < 0 && errno == EINTR) continue;
++        if (n <= 0) {
++            if (n == 0 || errno == EAGAIN) {
++                if (!primed) log_event("ignition-watch", g_ignition, 0);
++                primed = 1;
++            } else { close(fd); fd = -1; retry_us = now + 5000000ULL; ++tries; }
++            return;
++        }
++        end = keep + (size_t)n;
++        for (at = 0; at + length + 1U <= end; ++at) {
++            int on;
++            if (buf[at] != 'i' || memcmp(buf + at, IGNITION_TEXT, length) != 0) continue;
++            if (buf[at + length] != '0' && buf[at + length] != '1') continue;
++            on = buf[at + length] == '1';
++            if (on == g_ignition) continue;
++            g_ignition = on;
++            if (primed) {
++                g_ignition_on_us = on ? (now ? now : 1U) : 0;
++                log_event(on ? "ignition-on" : "ignition-off", 0, 0);
++            }
++        }
++        keep = end < length ? end : length; /* one byte short of a whole match: nothing is counted twice */
++        memmove(buf, buf + end - keep, keep);
++    }
++}
++
++static int dash_starting(uint64_t now)
++{
++    return g_ignition == 0 || (g_ignition_on_us && now - g_ignition_on_us < DASH_START_US);
++}
++
+ static int run_wait(char *const argv[])
+ {
+     pid_t child = fork();
+-    pid_t result;
+-    int status;
++    pid_t result = 0;
++    int status = 0;
++    int poll;
+     if (child < 0) return -1;
+     if (child == 0) {
+         unsetenv("LD_PRELOAD");
+         execv(argv[0], argv);
+         _exit(127);
+     }
+-    do {
+-        result = waitpid(child, &status, 0);
+-    } while (result < 0 && errno == EINTR);
++    /* dmdt needs up to about 1 s on the car. On 2026-12-28 it did not return twice (CarPlay back 17 s after an ignition flip):
++     * the supervisor waited for good and no later session got the dash. After 3 s the command is ended and -1 returned, so the
++     * caller tries again. Never a blocking wait: a dmdt held inside a display call may not end at once even after SIGKILL. */
++    for (poll = 0; poll < DISPLAY_COMMAND_POLLS + 100; ++poll) {
++        result = waitpid(child, &status, WNOHANG);
++        if (result == child) break;
++        if (result < 0 && errno != EINTR) return -1;
++        if (poll == DISPLAY_COMMAND_POLLS) {
++            log_event("display-command-timeout", (long)child, atol(argv[2]));
++            kill(child, SIGKILL);
++        }
++        usleep(10000);
++    }
+     if (result != child) return -1;
+     if (!WIFEXITED(status)) return -1;
+     return WEXITSTATUS(status);
+@@ -435,6 +511,7 @@
+         int marker_ready = path_exists(READY_PATH);
+         int authorized = cpvc_authorized_runtime();
+         int requested;
++        ignition_poll(now);
+         if (now >= preference_check_us) {
+             struct cpmap_projection_preferences readback;
+             int result = cpmap_read_projection_preferences(CPVC_PREF_DIR, &readback);
+@@ -549,7 +626,8 @@
+                 if (pending_mode != requested) { ready_since_us = 0; pending_mode = requested; }
+                 if (!ready_since_us) ready_since_us = now;
+                 if (now >= next_retry_us &&
+-                    now - ready_since_us >= READY_STABLE_US) {
++                    now - ready_since_us >= READY_STABLE_US &&
++                    (!dash_starting(now) || path_exists(IGNITION_OFF_PATH))) {
+                     if (takeover(requested) == 0) {
+                         active = requested;
+                         missing_since_us = 0;
+@@ -576,7 +654,15 @@
+                 ready_since_us = 0;
+                 continue;
+             }
+-            if (requested != active) {
++            if (g_ignition == 0 && !path_exists(IGNITION_OFF_PATH)) {
++                log_event("ignition-off-handback", active, 0);
++                if (fallback() == 0) {
++                    active = 0;
++                    ready_since_us = 0;
++                    next_retry_us = now + RETRY_DELAY_US;
++                    log_event("state-oem-active", 0, 0);
++                }
++            } else if (requested != active) {
+                 log_event("menu-or-authorization-mode-change", active, requested);
+                 if (fallback() == 0) {
+                     active = 0;

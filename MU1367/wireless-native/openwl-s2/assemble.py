@@ -12,7 +12,7 @@ TC, BASE, OUT = (Path(x).resolve() for x in sys.argv[1:4])
 STEADY = Path(sys.argv[4]).resolve()
 PROFILE = sys.argv[5] if len(sys.argv) > 5 else "791"
 assert PROFILE in ("790", "791")
-# AID 790, from BASE (its Custom/carplay_mu1367_input_profile/790/payload): the matched upstream pair; the v1.5.5 supervisor stays
+# AID 790, from BASE (its Custom/carplay_mu1367_input_profile/790/payload): the matched upstream pair
 CORE790_SHA = "97ccb829f996b74305099ca54e6f4a693a17381b391d170c1227f44e49ff0769"
 # v1.5.5's 791 core (all four variants of its main layer) and the same with cable keyframe interval 4 and dash thread priority 13
 CORE155_SHA = "8a5dc031692235ac6f12ad29aec03199f916db7ce0ed2de93e351be931b9e05f"
@@ -29,11 +29,12 @@ CORE_PRIO = bytes.fromhex(
     "726561645f6765747363686564706172616d00707468726561645f7365747363686564706172616d00616c742d72782d7072696f000000a0")
 BRIDGE790_SHA = "6c5210cac43699caf027b1f217dc39f4fe87c8b2aee3fa6366c20856772f9c35"
 PROFILE791_SHA = "cf6e2b536ff72d8fe339b4d3da708166211ee17f8bb7d92669e39380529c5e49"   # "MU1367/791\n", written by the v1.5.5 installer
-VERSION = "v1.7.2-e"   # the wireless layer of CarPlay Maps v1.7.2-e (MU1367/wireless-native/v172)
+VERSION = "v1.7.3-e"   # the wireless layer of CarPlay Maps v1.7.3-e (MU1367/wireless-native/v173)
 STEADY_SHA = "6d26a8fa4cf8a87d6e459e0c8fbb2d23a3e691df35c8d2b09e0759f7d30271a1"   # build-bridge.py, -DALTSCREEN_STEADY_PTS, lead 200 ms
 ROOT = "carplay-mu1367-openwl-s2"   # kept from stage 2: the installer archives its uninstalled snapshot
-UPSTREAM = "96de83c"   # WL 202612201429 (release v2.2.2), merged into the port in wlcp-v171; wlcp-v172 = that + the keyframe pause
-WL = TC / "wlcp-v172"
+UPSTREAM = "96de83c"   # WL 202612201429 (release v2.2.2), merged into the port in wlcp-v171; wlcp-v172 = that + the keyframe pause;
+# wlcp-v173 = that + Karan's car position and silent-phone check, and upstream's dnsmasq guard block of a1b9937
+WL = TC / "wlcp-v173"
 sha = lambda b: hashlib.sha256(b).hexdigest()
 HMI_SHA = "f5ae0688470dcf3b6f27dd96273a4578e8f604f0348a0c23e5d63e4a096db574"
 BTSTACK = "dd80ce8f6d95589cc4db6674150a595b8412d132e2d9e689fbfe9f72e5789251"
@@ -42,8 +43,11 @@ CONN_STOCK = "b2641ce4e817c27c8db53aa25fa0de43083c06f7dcbba4c5966caf8b0d1692ef"
 CONN_WRAP = "95bd36543e4ad2dbe72e72cdb95b2561f573a27ec2787bf0c4e0d27c1d9a2358"
 OLD_WRAP = "8d94a49ef0b0a3d6d678897fb5cfad5cef73f6d74598bd945aff2782dd514608"
 JAR = "pmcp-wl-%s.jar" % HMI_SHA[:8]
-# unchanged v1.6.8-e-test5-r3 files: turn guidance and song info readers for the HMI, and the cover decoder
-GUIDE_SHA = "98b42bf4824e8000a0ea4465a84da777f664b15ed275d2a4e1971636b1cbec75"
+# the turn guidance reader of v1.6.8-e-test5-r3 + Karan's CarPosition (build-guidance.py); unchanged from there: song info reader, cover decoder
+GUIDE_SHA = "53674a913ae21f41dff747609499d86c4adc2c83b27999287c532ef3c4bc0235"
+# v1.5.5's cluster map supervisor, and the same with cluster-supervisor.patch (build-supervisor.sh)
+SUP155_SHA = "350f617c5618046cef806d38c66a422fe5ac7d34ded50b70393d72f8582c4794"
+SUP_SHA = "e04a6c54338352b1fca5421ffcbadf90b70f1a1b26291b98ba01a26be6860f15"
 AUDIO_SHA = "a01467e323097a808141ffa5d9339191075e0f450e739d68483925d66c90e2a5"
 FETCH_SHA = "22aa7618a12301bed0bc6ad532f40445a9e3847935065daf315779380e75923e"
 GUIDE, AUDIO = ("CarPlayMU1367%s-%s.jar" % (n, h[:8]) for n, h in (("Guidance", GUIDE_SHA), ("Audio", AUDIO_SHA)))
@@ -64,7 +68,7 @@ assert not OUT.exists(), "use a fresh output directory"
 sys.path.insert(0, str(WL / "card"))
 import wlcp_card as card  # noqa: E402  (the pinned upstream generator; it checks every binary's hash)
 
-os.environ.setdefault("WLCP_STAMP", "202612280100")   # the clone holds our uncommitted port; the binaries are pinned by hash
+os.environ.setdefault("WLCP_STAMP", "202612282200")   # the clone holds our uncommitted port; the binaries are pinned by hash
 tmp = Path(tempfile.mkdtemp()) / "gen"
 card.generate(tmp)
 bt = {f.name: f.read_bytes() for f in (tmp / "payload/bt").iterdir()}
@@ -128,6 +132,8 @@ bt["airplayd.conf"] += b"# MU1367 stage 3: the phone's map goes to the installed
 # session (the cable's dio_manager binds it otherwise). A still tap is held up to 150 ms so a late up cannot turn it into a hold.
 bt["airplayd.conf"] += b"# MU1367 v1.7.1-e: dash zoom from the HMI, tap guard\nmap_control_port = 7032\ntap_guard_ms = 150\n"
 bt["wlcpd.conf"] += b"# MU1367 stage 3: turn guidance, song info and cover for the CarPlay Maps HMI readers\nrg_mailbox_path = /ramdisk/wcp-rg/latest.bin\nrg_mailbox_component = 1\nwcp_dir = /ramdisk/wcp-rg\nnow_playing = yes\n"
+# Karan's car position for the phone (36 min driven, 2026-12-28); off while /mnt/persist/wlcp/CAR_GPS_OFF exists (menu)
+bt["wlcpd.conf"] += b"# MU1367 v1.7.3-e: the car's position for the phone, on the wireless session\ncar_gps = yes\n"
 if PROFILE == "790":
     # the 790 cluster as its wired core declares it (790_AID10.5/tuning/README.md): 1010x376 at 5 px/mm, stock safe area;
     # 30 fps as omonob's 790 wireless receiver asked (v75-wireless-display.conf). Later lines win.
@@ -151,10 +157,13 @@ L = sd / "Custom/carplay_mu1367_openwl"
 with zipfile.ZipFile(BASE) as z:
     verify = z.read("Custom/carplay_mu1367_wireless_native/verify")
     assert sha(z.read("Custom/carplay_mu1367_wireless_native/payload/btstack_wrap.sh")) == OLD_WRAP
-    guide, audio = (z.read("Custom/carplay_mu1367_health/payload/CarPlayMU1367%s.jar" % n) for n in ("Guidance", "Audio"))
+    audio = z.read("Custom/carplay_mu1367_health/payload/CarPlayMU1367Audio.jar")
     fetch = z.read("Custom/carplay_mu1367_wireless_native/payload/wireless-artwork-fetch")
     core155 = z.read("Custom/carplay_mu1367_guidance_v3/7/core.so")   # byte-identical to v1.5.5's
     core790, bridge790 = (z.read("Custom/carplay_mu1367_input_profile/790/payload/" + n) for n in ("core.so", "altscreen-most-bridge"))
+guide = (WL / "out/v173-guidance/guidance.jar").read_bytes()
+supervisor = (WL / "out/v173-supervisor/carplay-cluster-supervisor").read_bytes()
+assert (sha(guide), sha(audio), sha(supervisor)) == (GUIDE_SHA, AUDIO_SHA, SUP_SHA)
 assert (sha(core790), sha(bridge790), sha(core155)) == (CORE790_SHA, BRIDGE790_SHA, CORE155_SHA)
 # Two patches, not a rebuild: the bytes of Karan's builds. cpvc_display_idr(): the fallback "movweq #5" of the frame producer (0x7cb0)
 # and of the stream-settings log line (0x3c48) -> #4 (driven; a stream-test.conf, idr 5 to 15, still wins). The dash receiver thread ran
@@ -196,6 +205,9 @@ else:
     copy("/mnt/app/carplaymaps/core.so", core790, 644, 'regular "$2"')
     # the cable's dio_manager wrapper (v1.5.5) reads it: CPVC_CLUSTER_PROFILE=790. Only over the v1.5.5 791 install
     copy("/mnt/app/carplaymaps/PROFILE", b"MU1367/790\n", 644, 'check "$2" ' + PROFILE791_SHA)
+# Karan's supervisor (3 s limit per display command, the dash follows the ignition): only over v1.5.5's own
+copy("/mnt/app/carplaymaps/carplay-cluster-supervisor", supervisor, 755, 'regular "$2"')
+rows[-1] = rows[-1][:3] + ('if check "$(target "$1")" %s;then %s;else echo OPENWL_CLUSTER_SUPERVISOR_IS_NOT_V155_KEPT_AS_IT_IS;cp "$(target "$1")" "$2";fi' % (SUP155_SHA, rows[-1][3]),)
 merge = '/bin/sh "$P/merge-openwl.sh" %s "$(target "$1")" "$2"'
 rows.append(("/mnt/app/eso/hmi/lsd/config/bundles.properties", 644, 'regular "$2"', merge % "bundles"))
 rows.append(("/mnt/app/eso/hmi/lsd/lsd.sh", 755, 'regular "$2" && /bin/ksh -n "$2"', merge % "lsd" + ' && /bin/ksh -n "$2"'))
@@ -245,7 +257,7 @@ src.mkdir()
 for f in H.iterdir():
     if f.is_file(): shutil.copy2(f, src)
 (src / "mu1367-port.patch").write_bytes(subprocess.run(["git", "-C", str(WL), "diff", "--binary", UPSTREAM, "--", ".", ":!prebuilt"], check=True, capture_output=True).stdout)
-assert b"wlcpd/wlcp_np.c" in (src / "mu1367-port.patch").read_bytes(), "new source files need: git add -N"
+assert b"wlcpd/wlcp_loc.c" in (src / "mu1367-port.patch").read_bytes(), "new source files need: git add -N"
 shutil.copy2(TC.parents[1] / "MHI2-UI-Tune/patches/01-home-carplay/audio-tile/src/com/uitune/tile/NowPlayingTile.java", src)
 shutil.copy2(STEADY.parent / "src/altscreen_most_bridge.c", src / "altscreen_most_bridge-steady.c")   # the bridge's full source
 shutil.copy2(WL / "LICENSE", src)

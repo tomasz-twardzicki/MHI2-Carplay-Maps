@@ -1,0 +1,73 @@
+{
+ "package": "CarPlay_Maps_VC_MU1367_791_v1.7.3-e.zip",
+ "sha256": "4e9c49a6316a49b1104c354c90cd7604972ae27e85d6df524a2ea048b7a83583",
+ "wireless_build": "MU1367-v1.7.3-e-9e694be1f8af",
+ "date": "2026-12-28",
+ "receiver_source": {
+  "tree": "MHI2-unit-captures/toolchain/wlcp-v173, branch mu1367-v173, commit 929ccba (published as source/mu1367-port.patch on the card)",
+  "upstream": "96de83c (WL 202612201429, release v2.2.2), plus the dnsmasq guard block of a1b9937 (WL 202612231936)",
+  "airplayd": "192e5a2663508b2726eb29285094cc5adf46ccfede65774f702ae80b21bb52a2",
+  "wlcpd": "62153a275a9fa1f818883f11470b6f33f6d896804e5a5b630e2a60d6940d3dbb",
+  "wlcp-bonjour": "336cfc4cb2a1b1074e9b786b2b71b57ada8042d48f31a24653b974cf4b92f5eb",
+  "libwlcp_bthook_bridge.so": "2ab85a638c1d5e37d405829d4cfd2ccac32cb2e70fb8e3eef794d7730745ce89"
+ },
+ "aid_bridge": {
+  "stock_reproduced": "6007a385175e28b67201c8f0096abffabfb45942473f66149734b117297a211f",
+  "stock_rebuild_sha256": "d1ccfb79697a55f42cfb5f767d028b11eefa11906e50f740577a9075714ecedc",
+  "compared_with_compiler_name_masked": true,
+  "steady_sha256": "6d26a8fa4cf8a87d6e459e0c8fbb2d23a3e691df35c8d2b09e0759f7d30271a1",
+  "source_sha256": "97bd75fe5532955973af87a3739a370740de1294da2eec25ec32260c848ca55a",
+  "patched_source_sha256": "813d9fdfec9ac290f0f9a4f4191607eadcfd3902d1f7e41e3613df30f7784e62",
+  "flags": [
+   "-DALTSCREEN_STEADY_PTS"
+  ],
+  "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+  "image_id": "sha256:93b565ff63ba51c470c1a1e70a6d16607d36df502dfb20ae63a69911f8529bea"
+ },
+ "cable_core": {
+  "v1.5.5": "8a5dc031692235ac6f12ad29aec03199f916db7ce0ed2de93e351be931b9e05f",
+  "patched": "7f1ed7ec79b44eeafa130aef44389b17b8f4760a7405e9f2e07daa20988013eb",
+  "change": "keyframe interval fallback 5 -> 4 (0x7cb0, 0x3c48); dash receiver thread raised to priority 13 (code at 0x8f4c in place of a debug dump function, call at 0x82f4). Byte-identical to Karan's prio13 build. Unchanged since v1.7.2-e"
+ },
+ "passed": [
+  "wlcpd and airplayd built twice, identical; wlcpd make test: 0 failed; airplayd tests: 16 passed, 2 skipped (no sailplay checkout); cluster tests passed",
+  "test/test_wlcp.sh: 0 failed (37 static + 744 shell checks), incl. upstream's dnsmasq guard part",
+  "openwl-s2/test-host.py: 12/12 on the 791 build and 12/12 on the 790 build",
+  "openwl-s2/test-qnx.py: OPENWL_S2_QNX_PASS on the 791 and the 790 build (firmware ksh/awk in QNX QEMU; on 791 with upgrades from the published v1.7.0-e, v1.7.1-e and v1.7.2-e layers). The emulator ran out of RAM under load at first (it returns memory late, the v1.7.2-e layer does the same); the test now waits for free memory",
+  "openwl-s2/test-supervisor.py: SUPERVISOR_PASS (hung display command, ignition off and on, off switch; the unpatched source hangs as in the car)",
+  "openwl-s2/test-core-prio.py: CORE_PRIO_PASS",
+  "v173/test-host.py: 22/22 (step runner; upgrades from the published v1.7.0-e, v1.7.1-e and v1.7.2-e and from Karan's cargps5 and cargps7 builds; v1.6.x layers, v1.6.8-e test layer, v1.5.x)",
+  "v173/test-qnx.py: V173_QNX_PASS",
+  "both daemons read the shipped configuration files; the package builds twice byte-identical"
+ ],
+ "not_tested": [
+  "this exact package in a car",
+  "a drive with the four fixes (they were tested parked)",
+  "sending the first position at once when the car sets off, in a car",
+  "GPS over wireless compared with cable on the same road",
+  "the real v1.5.5 and v1.6.7-e installers driven by the step runner (stand-ins; byte-identical to their published, tested versions)",
+  "AID 790 in a car",
+  "P4521 with wireless"
+ ],
+ "cluster_supervisor": {
+  "v1.5.5": "350f617c5618046cef806d38c66a422fe5ac7d34ded50b70393d72f8582c4794",
+  "patched": "e04a6c54338352b1fca5421ffcbadf90b70f1a1b26291b98ba01a26be6860f15",
+  "source": "MU1367/settings-v2/vendor/vc-runtime + openwl-s2/cluster-supervisor.patch"
+ },
+ "guidance_jar": {
+  "base": "98b42bf4824e8000a0ea4465a84da777f664b15ed275d2a4e1971636b1cbec75",
+  "with_CarPosition": "53674a913ae21f41dff747609499d86c4adc2c83b27999287c532ef3c4bc0235"
+ },
+ "car_tested_by_karan_on_v1.7.2-e_builds": [
+  "car GPS over wireless: 36 minutes driven, Waze and Google Maps (build cargps); holding back a position that comes too soon: parked and short moves only",
+  "3 s limit per display command: caught two real hangs; ignition hand-over: three flips; reconnect fix: one restart (build cargps5, parked)",
+  "the 10 s check for a phone that stops answering: installed, the fault has not come back",
+  "cable dash thread priority of v1.7.2-e: gaps over 150 ms 22% -> 0, longest 296 -> 125 ms"
+ ],
+ "compared_with_karans_cargps7_build": [
+  "wlcpd: 332 functions, 0 different",
+  "airplayd: 1516 functions, only addresses differ (another linker version)",
+  "supervisor: the same except the form of two barrier instructions",
+  "guidance JAR: every class byte-identical"
+ ]
+}

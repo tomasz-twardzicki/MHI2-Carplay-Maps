@@ -1,6 +1,6 @@
 #!/bin/ksh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# openwl layer (v1.7.2-e): install -> restart; wireless CarPlay is on from that start. See START_HERE.md.
+# openwl layer (v1.7.3-e): install -> restart; wireless CarPlay is on from that start. See START_HERE.md.
 # upgrade: takes an earlier build off like uninstall but keeps /mnt/persist/wlcp (identity and phone pairing) for the next install.
 set -u
 ACTION=${1:-status}
@@ -43,10 +43,11 @@ copy_logs(){
  sync;say "OPENWL_LOGS=$D"
 }
 # v1.7.0-e's one-shot trial, KEEP and fall-back files, and the switches upstream retired (picture, sound and mic are always on)
-OLD_FLAGS="KEEP HMI_TRIAL BT_TRIAL BT_PROBE CHECK_OK RADIO_OK STARTS FELL_BACK PROBE_AGAIN VIDEO_ON AUDIO_ON MIC_ON DISPLAY_ON METADATA_TRIAL MEDIA_DEFAULTS_2"
-# upstream's install defaults (BT_CLIENT_ON, BT_RELEASE_ON, DNSMASQ_AUTH_OFF), plus HFP_DROP_ON: the phone's Bluetooth calls link is
+OLD_FLAGS="KEEP HMI_TRIAL BT_TRIAL BT_PROBE CHECK_OK RADIO_OK STARTS FELL_BACK PROBE_AGAIN VIDEO_ON AUDIO_ON MIC_ON DISPLAY_ON METADATA_TRIAL MEDIA_DEFAULTS_2 DNSMASQ_AUTH_OFF"
+# DNSMASQ_AUTH_OFF: every build up to v1.7.2-e created it; since v1.7.3-e the hotspot address fix is on, so an install removes it
+# upstream's install defaults (BT_CLIENT_ON, BT_RELEASE_ON), plus HFP_DROP_ON: the phone's Bluetooth calls link is
 # dropped during a wireless session (calls go through CarPlay); A2DP is dropped by the HMI package without a switch
-ON_FLAGS="BT_CLIENT_ON BT_RELEASE_ON DNSMASQ_AUTH_OFF HFP_DROP_ON"
+ON_FLAGS="BT_CLIENT_ON BT_RELEASE_ON HFP_DROP_ON"
 all_off(){
  for F in ENABLED $OLD_FLAGS;do rm -f "$W/$F";done
  for F in ENABLED KEEP HMI_TRIAL BT_TRIAL BT_PROBE;do [ ! -e "$W/$F" ] || die "CANNOT_REMOVE_$F";done
@@ -62,6 +63,8 @@ case "$ACTION" in
 status)
  say "STATE=$(state)"
  for F in ENABLED $ON_FLAGS KEPT_FOR_UPGRADE $OLD_FLAGS;do [ -e "$W/$F" ] && say "FLAG=$F";done
+ if [ -e "$W/CAR_GPS_OFF" ];then say "CAR_GPS=off (menu)";else say CAR_GPS=on;fi
+ if [ -e "$W/DNSMASQ_AUTH_OFF" ];then say "ADDRESS_FIX=off (menu)";else say ADDRESS_FIX=on;fi
  [ -r "$M/ramdisk/openwl-hmi" ] && say "THIS_START_$(cat "$M/ramdisk/openwl-hmi")"
  [ -r "$R/bt-last" ] && say "THIS_START_BT $(cat "$R/bt-last")"
  [ -e "$R/bt-off" ] && say THIS_START_BT_CRASH_GUARD=factory_bluetooth
@@ -83,6 +86,14 @@ install)
  for F in $ON_FLAGS ENABLED;do flag $F;done
  sync;say "OPENWL_install=OK restart the unit; wireless CarPlay is on from that start";;
 logs) copy_logs;;
+# gps: the car's position for the phone, read at each new CarPlay connection; an upgrade keeps the choice
+# address: the hotspot answers the phone's request for its old address after a restart of the unit (wlcp-guard.sh, g_dnsauth)
+gps-on|gps-off|address-on|address-off)
+ need
+ [ -n "$M" ] || mount -uw /mnt/persist || die PERSIST_REMOUNT
+ case "$ACTION" in gps-*) F=CAR_GPS_OFF;WHEN="CarPlay connection";;*) F=DNSMASQ_AUTH_OFF;WHEN="restart of the unit";;esac
+ case "$ACTION" in *-off) flag $F;;*) rm -f "$W/$F";[ ! -e "$W/$F" ] || die "CANNOT_REMOVE_$F";;esac
+ sync;say "OPENWL_$ACTION=OK from the next $WHEN";;
 uninstall|recover|upgrade)
  idle
  all_off

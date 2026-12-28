@@ -34,9 +34,9 @@ defs = (p / "payload/wlcp-fw.sh").read_text(); defs = defs[defs.index("# >>> fw 
 add("/test/uaputl", host.UAPUTL)
 add("/test/fwdefs.sh", defs.encode())
 add("/test/stock-connectivity", host.BASES["car"][host.CONN]); add("/test/factory-btstack", (FW / "stock-btstack").read_bytes())
-add("/test/core", host.CORE155, "0644")
+add("/test/core", host.CORE155, "0644"); add("/test/supervisor", host.SUP155)
 # the wireless layers of the published cards, as they are, for the upgrade from them (791 only)
-OLD = {} if host.P790 else {"v1.7.0-e": "269b282b", "v1.7.1-e": "8ea30c4a"}
+OLD = {} if host.P790 else {"v1.7.0-e": "269b282b", "v1.7.1-e": "8ea30c4a", "v1.7.2-e": "ae400ca0"}
 for v, h in OLD.items():
     z = H.parent / ("dist/%s/CarPlay_Maps_VC_MU1367_791_%s.zip" % (v, v)); assert sha(z.read_bytes()).startswith(h), z
     with zipfile.ZipFile(z) as z:
@@ -65,9 +65,12 @@ echo "echo 'uap0: flags=8843<UP,BROADCAST>'" > /ramdisk/tools/ifconfig;echo "ech
 chmod 755 /ramdisk/tools/ifconfig /ramdisk/tools/pidin
 ln -s /proc/boot/ls /ramdisk/tools/lsx 2>/dev/null || :
 sum(){ /proc/boot/verify "$1"; }
+# the emulated unit has 256 MB and gives the memory of ended programs back only when idle: wait for it, or a busy machine runs out.
+# QNX: the size of /proc is the free memory
+free(){ N=0;while F=$(ls -ld /proc | awk '{print int($5/1048576)}');[ "$F" -lt 150 ] && [ $N -lt 15 ];do sleep 2;N=$((N+1));done;echo "S2_FREE $1 $F MB"; }
 seed(){
  rm -rf "$M";mkdir -p "$M/ifs" "$M/ramdisk" "$M/mnt/ota" "$M/mnt/persist" "$M/mnt/app/carplaymaps" "$M/mnt/app/eso/bin/apps" "$M/mnt/app/eso/hmi/lsd/jars" "$M/mnt/app/eso/hmi/lsd/config" "$M/mnt/system/etc/eso/production" "$M/mnt/app/armle/sbin"
- echo x > "$M/ifs/lsd.jxe";echo MU1367/791 > "$M/mnt/app/carplaymaps/PROFILE";cp /test/core "$M/mnt/app/carplaymaps/core.so"
+ echo x > "$M/ifs/lsd.jxe";echo MU1367/791 > "$M/mnt/app/carplaymaps/PROFILE";cp /test/core "$M/mnt/app/carplaymaps/core.so";cp /test/supervisor "$M/mnt/app/carplaymaps/carplay-cluster-supervisor"
  cp /test/factory-btstack "$M/mnt/app/eso/bin/apps/btstack";cp /test/uaputl "$M/mnt/app/armle/sbin/uaputl";chmod 755 "$M/mnt/app/armle/sbin/uaputl"
  case $1 in
 '''
@@ -80,6 +83,7 @@ for b in host.BASES:
     script += "  ;;\n"
 script += ''' esac
  [ "$(cat "$M/mnt/app/carplaymaps/PROFILE")" = MU1367/791 ] && [ "$(sum "$M/mnt/app/carplaymaps/core.so")" = "$(sum /test/core)" ] || die original-profile-core
+ [ "$(sum "$M/mnt/app/carplaymaps/carplay-cluster-supervisor")" = "$(sum /test/supervisor)" ] || die original-supervisor
  [ ! -e "$M/mnt/app/eso/hmi/lsd/jars/%s" ] || die jar-left
 }
 echo "S2_EMPTY_GREP $(echo x | grep -c "" 2>&1)"
@@ -87,7 +91,7 @@ echo "S2_EMPTY_GREP $(echo x | grep -c "" 2>&1)"
 /bin/sh $P/merge-openwl.sh connectivity /test/stock-connectivity /ramdisk/cp2
 [ "$(sum /ramdisk/cp1)" = "$(sum /ramdisk/cp2)" ] || die connectivity-differs-from-proven-patcher
 for B in car test5;do
- seed $B
+ free seed-$B;seed $B
  /bin/ksh $P/actions.sh install $P || die install-$B
  sum "$M/%s" > /ramdisk/lsd-$B
  /bin/ksh -n "$M/%s" || die lsd-syntax
@@ -95,20 +99,25 @@ for B in car test5;do
  [ -e "$M/mnt/persist/wlcp/ENABLED" ] && [ -e "$M/mnt/persist/wlcp/HFP_DROP_ON" ] || die install-flags
  # upgrade: off like uninstall, the pairing stays for the next install
  mkdir -p "$M/mnt/persist/wlcp/pairing";echo KEYS > "$M/mnt/persist/wlcp/pairing/keys";: > "$M/mnt/persist/wlcp/KEEP"
+ free installed-$B
  /bin/ksh $P/actions.sh upgrade $P || die upgrade-$B
+ free upgraded-$B
  [ -e "$M/mnt/persist/wlcp/KEPT_FOR_UPGRADE" ] && [ -e "$M/mnt/persist/wlcp/pairing/keys" ] && [ ! -e "$M/mnt/persist/wlcp/ENABLED" ] && [ ! -e "$M/mnt/app/wlcp" ] || die upgrade-kept-$B
  originals $B
  /bin/ksh $P/actions.sh install $P || die install-after-upgrade-$B
  [ "$(cat "$M/mnt/persist/wlcp/pairing/keys")" = KEYS ] && [ ! -e "$M/mnt/persist/wlcp/KEPT_FOR_UPGRADE" ] && [ ! -e "$M/mnt/persist/wlcp/KEEP" ] || die pairing-after-upgrade-$B
  /bin/ksh $P/actions.sh uninstall $P || die uninstall-$B
  originals $B
+ free uninstalled-$B
  V=$M/mnt/app/carplay-mu1367-openwl-s2/VERSION;echo MU1367-openwl-s2-r3-000000000000 > $V
  /bin/ksh $P/actions.sh install $P || die "install-after-r2-$B"
  /bin/ksh $P/actions.sh uninstall $P || die "uninstall-after-r2-$B"
  originals $B
  [ ! -e "$M/mnt/app/wlcp" ] && [ ! -e "$M/mnt/persist/wlcp" ] || die leftovers-$B
+ free r2-$B
  if CPMAP_TEST_FAIL_AFTER_KEY=k17 /bin/ksh $P/control.sh install $P;then die fault;fi
  originals $B
+ free fault-$B
  if CPMAP_TEST_INTERRUPT_AFTER_KEY=k18 /bin/ksh $P/control.sh install $P;then die interrupt;fi
  R=$M/mnt/app/carplay-mu1367-openwl-s2
  /bin/ksh $R/control.sh recover $R || die recover-$B
@@ -116,16 +125,16 @@ for B in car test5;do
  echo "S2_BASE_OK $B"
 done
 for V in %s;do
- seed car
+ free old-$V;seed car
  /bin/ksh /test/$V/actions.sh install /test/$V || die old-install-$V
  mkdir -p "$M/mnt/persist/wlcp/pairing";echo KEYS > "$M/mnt/persist/wlcp/pairing/keys";OLDB=$(cat "$M/mnt/app/carplay-mu1367-openwl-s2/VERSION")
  [ "$OLDB" = "$(cat /test/$V/VERSION)" ] || die old-version-$V
  /bin/ksh $P/actions.sh upgrade $P || die upgrade-from-$V
  originals car
  /bin/ksh $P/actions.sh install $P || die install-over-$V
- [ "$(cat "$M/mnt/persist/wlcp/pairing/keys")" = KEYS ] && [ -e "$M/mnt/persist/wlcp/ENABLED" ] && [ ! -e "$M/mnt/persist/wlcp/KEEP" ] || die pairing-from-$V
- for F in altscreen-most-bridge core.so;do [ "$(sum "$M/mnt/app/carplaymaps/$F")" = "$(sum $P/payload/$F)" ] || die "new-$F-$V";done
- for F in airplayd airplayd.conf;do [ "$(sum "$M/mnt/app/wlcp/bt/$F")" = "$(sum $P/payload/$F)" ] || die "new-$F-$V";done
+ [ "$(cat "$M/mnt/persist/wlcp/pairing/keys")" = KEYS ] && [ -e "$M/mnt/persist/wlcp/ENABLED" ] && [ ! -e "$M/mnt/persist/wlcp/KEEP" ] && [ ! -e "$M/mnt/persist/wlcp/DNSMASQ_AUTH_OFF" ] || die pairing-from-$V
+ for F in altscreen-most-bridge core.so carplay-cluster-supervisor;do [ "$(sum "$M/mnt/app/carplaymaps/$F")" = "$(sum $P/payload/$F)" ] || die "new-$F-$V";done
+ for F in airplayd airplayd.conf wlcpd wlcpd.conf wlcp-guard.sh;do [ "$(sum "$M/mnt/app/wlcp/bt/$F")" = "$(sum $P/payload/$F)" ] || die "new-$F-$V";done
  /bin/ksh $P/actions.sh uninstall $P || die uninstall-over-$V
  originals car
  echo "S2_UPGRADE_OK $OLDB"
@@ -186,6 +195,6 @@ echo OPENWL_S2_QNX_PASS
 if host.P790: script = script.replace('"S3_SUP none 791"', '"S3_SUP none 790"')   # the AID 790 build
 spec = importlib.util.spec_from_file_location("fixture", H.parent / "tests/receiver-alt-gate.py"); fx = importlib.util.module_from_spec(spec); spec.loader.exec_module(fx)
 fx.SOURCE = "int fixture_no_receiver_execution;\n"; fx.EXTRA_FILES = extra; fx.IFS_EXTRA = ifs; fx.RUN_SCRIPT = script; fx.PASS_MARKER = "OPENWL_S2_QNX_PASS"
-fx.QEMU_TIMEOUT = 300   # v1.7.1-e: the upgrade round per base made the run longer than the default 120 s
+fx.QEMU_TIMEOUT = 480   # v1.7.1-e: the upgrade round per base made the run longer than the default 120 s
 fx.EVIDENCE = dict(build=(p / "VERSION").read_text().strip(), scope="install/upgrade/uninstall/fault/interruption on both bases, upgrade from the published " + " and ".join(OLD) + ", guard unit lines, firewall rule insertion, real wrapper with a stand-in btstack; no daemon, radio or HMI ran")
 sys.argv = [sys.argv[0], *rest]; fx.main()

@@ -9,18 +9,19 @@ sys.argv[1:4] = []
 sha = lambda b: hashlib.sha256(b).hexdigest()
 JXE = "09167f1d0ae5340e992821bf92a56bcc5d45965b1dc24af3e4cc9d096a07507a"
 JAR = "pmcp-wl-f5ae0688.jar"
-JARS = [JAR, "CarPlayMU1367Guidance-98b42bf4.jar", "CarPlayMU1367Audio-a01467e3.jar", "UITuningWireless-3671a0d9.jar"]
-ON = ["BT_CLIENT_ON", "BT_RELEASE_ON", "DNSMASQ_AUTH_OFF", "ENABLED", "HFP_DROP_ON"]   # install: on from the next start
+JARS = [JAR, "CarPlayMU1367Guidance-53674a91.jar", "CarPlayMU1367Audio-a01467e3.jar", "UITuningWireless-3671a0d9.jar"]
+ON = ["BT_CLIENT_ON", "BT_RELEASE_ON", "ENABLED", "HFP_DROP_ON"]   # install: on from the next start
 CAR_JARS = ["UITuning", "VCMenu", "CarPlayMU1367Guidance", "CarPlayMU1367Audio", "CarPlayMU1367NavIgnore", "CarPlayClusterControls"]
 LSD, BUN = "mnt/app/eso/hmi/lsd/lsd.sh", "mnt/app/eso/hmi/lsd/config/bundles.properties"
 CONN, WRAP = "mnt/system/etc/eso/production/connectivity.json", "mnt/ota/btstack_wrap.sh"
 OLD = "Custom/carplay_mu1367_wireless_native/"
 BRIDGE = "mnt/app/carplaymaps/altscreen-most-bridge"   # the layer puts the steady-PTS bridge here (790: the omonob 790 bridge)
-CORE, PROF = "mnt/app/carplaymaps/core.so", "mnt/app/carplaymaps/PROFILE"
+CORE, PROF, SUP = "mnt/app/carplaymaps/core.so", "mnt/app/carplaymaps/PROFILE", "mnt/app/carplaymaps/carplay-cluster-supervisor"
 P790 = "-790-" in (BUILD / "sd-card/Custom/carplay_mu1367_openwl/VERSION").read_text()   # the AID 790 build also swaps core.so and PROFILE
 # v1.5.5's own core, and the layer's (cable keyframe interval 4, dash thread priority 13)
 CORE4 = (BUILD / "sd-card/Custom/carplay_mu1367_openwl/payload/core.so").read_bytes()
-with zipfile.ZipFile(BASE) as _z: CORE155 = _z.read("Custom/carplay_mu1367_guidance_v3/7/core.so")
+with zipfile.ZipFile(BASE) as _z: CORE155, SUP155 = _z.read("Custom/carplay_mu1367_guidance_v3/7/core.so"), _z.read("Custom/carplay_mu1367_settings/carplay-cluster-supervisor")
+assert sha(SUP155) == "350f617c5618046cef806d38c66a422fe5ac7d34ded50b70393d72f8582c4794"
 assert sha(CORE155) == "8a5dc031692235ac6f12ad29aec03199f916db7ce0ed2de93e351be931b9e05f"
 
 
@@ -80,7 +81,7 @@ class T(unittest.TestCase):
     def base(self, name):
         shutil.rmtree(self.r, ignore_errors=True)
         for path, data in BASES[name].items(): self.put(path, data).chmod(0o755 if path in (LSD, WRAP, BRIDGE) else 0o644)
-        self.put("ifs/lsd.jxe", b"x"); self.put(PROF, b"MU1367/791\n"); self.put(CORE, CORE155); self.put("btname", b"other"); self.put("btpid", b"100\n")
+        self.put("ifs/lsd.jxe", b"x"); self.put(PROF, b"MU1367/791\n"); self.put(CORE, CORE155); self.put(SUP, SUP155).chmod(0o755); self.put("btname", b"other"); self.put("btpid", b"100\n")
         self.put("mnt/app/eso/bin/apps/btstack", (FW / "stock-btstack").read_bytes())
         u = self.put("mnt/app/armle/sbin/uaputl", UAPUTL); u.chmod(0o755)
         for d in ("ramdisk", "mnt/persist", "mnt/ota", "dev/shmem", "mnt/app/eso/hmi/lsd/jars"): (self.r / d).mkdir(parents=True, exist_ok=True)
@@ -139,7 +140,7 @@ class T(unittest.TestCase):
         x = subprocess.run(["/bin/ksh", "-c", "BOOTCLASSPATH=a;BASE_DIR=%s/mnt/app/eso/hmi\n%s\necho \"$BOOTCLASSPATH\"" % (self.r, s)], env=dict(self.env, RUN_MODE=mode), capture_output=True, text=True, check=True)
         self.assertEqual(x.stderr, ""); got = x.stdout.split("/p:", 1)[1].split(":")
         on = [g.rsplit("/", 1)[1] for g in got[:4]] == JARS
-        self.assertEqual(sum("pmcp-wl" in g or "-98b42bf4" in g or "-a01467e3" in g or "UITuningWireless" in g for g in got), 4 if on else 0); return on
+        self.assertEqual(sum("pmcp-wl" in g or "-53674a91" in g or "-a01467e3" in g or "UITuningWireless" in g for g in got), 4 if on else 0); return on
 
     def bt(self):
         s = (self.r / WRAP).read_text()
@@ -172,17 +173,29 @@ class T(unittest.TestCase):
                 self.base(base); self.act("install")
                 w = self.r / "mnt/persist/wlcp"
                 self.put("mnt/persist/wlcp/identity/airplayd.conf", b"name = MHI2 CarPlay\n"); self.put("mnt/persist/wlcp/pairing/keys", b"KEYS")
-                for f in ("KEEP", "STARTS", "VIDEO_ON", "FELL_BACK"): self.put("mnt/persist/wlcp/" + f)   # v1.7.0-e and retired switches
+                for f in ("KEEP", "STARTS", "VIDEO_ON", "FELL_BACK", "DNSMASQ_AUTH_OFF"): self.put("mnt/persist/wlcp/" + f)   # v1.7.0-e and retired switches; DNSMASQ_AUTH_OFF: up to v1.7.2-e
+                self.act("gps-off")   # the user's choice: kept
                 self.put("mnt/ota/wlcp/logs/x.log", b"log")
                 self.act("upgrade")
                 root = self.r / "mnt/app/carplay-mu1367-openwl-s2"; self.assertEqual((root / "STATE").read_text(), "removed\n")
                 self.assertFalse((self.r / "mnt/app/wlcp").exists()); self.assertFalse((self.r / "mnt/ota/wlcp").exists())
                 self.assertEqual(sorted(str(f.relative_to(w)) for f in w.rglob("*") if f.is_file()),
-                                 ["BT_CLIENT_ON", "BT_RELEASE_ON", "DNSMASQ_AUTH_OFF", "HFP_DROP_ON", "KEPT_FOR_UPGRADE", "identity/airplayd.conf", "pairing/keys"])
+                                 ["BT_CLIENT_ON", "BT_RELEASE_ON", "CAR_GPS_OFF", "HFP_DROP_ON", "KEPT_FOR_UPGRADE", "identity/airplayd.conf", "pairing/keys"])
                 self.assertEqual({k: v for k, v in self.snap().items() if "mnt/persist/wlcp" not in k}, self.before)
                 self.reboot(); self.act("install")
-                self.assertEqual(self.flags(), sorted(ON + ["identity", "pairing"])); self.assertEqual((w / "pairing/keys").read_bytes(), b"KEYS")
+                self.assertEqual(self.flags(), sorted(ON + ["CAR_GPS_OFF", "identity", "pairing"])); self.assertEqual((w / "pairing/keys").read_bytes(), b"KEYS")
                 self.act("uninstall"); self.original()
+
+    def test_car_gps_and_address_switches(self):
+        self.base("car")
+        for a in ("gps-off", "address-on"): self.assertIn("NOT_INSTALLED", self.act(a, False))
+        self.original(); self.act("install"); out = self.act("status"); self.assertIn("CAR_GPS=on\n", out); self.assertIn("ADDRESS_FIX=on\n", out)
+        for a, f, s in (("gps", "CAR_GPS_OFF", "CAR_GPS"), ("address", "DNSMASQ_AUTH_OFF", "ADDRESS_FIX")):
+            self.act(a + "-off"); self.assertEqual(self.flags(), sorted(ON + [f])); self.assertIn(s + "=off (menu)", self.act("status"))
+            self.act(a + "-on"); self.act(a + "-on"); self.assertEqual(self.flags(), ON)
+        self.assertIn('DA_OFF=$P/DNSMASQ_AUTH_OFF\n', (self.p / "payload/wlcp-guard.sh").read_text())   # the names the guard and wlcpd read
+        self.assertIn(b"/mnt/persist/wlcp/CAR_GPS_OFF\0", (self.p / "payload/wlcpd").read_bytes())
+        self.act("gps-off"); self.act("uninstall"); self.original()
 
     def test_guard_adds_the_units_name_icon_and_driver_side(self):
         s = (self.p / "payload/wlcp-guard.sh").read_text(); s = s[s.index("g_unit() {"):s.index("g_compose() {")]
@@ -242,13 +255,16 @@ class T(unittest.TestCase):
         conf = lambda n: dict(l.split(" = ", 1) for l in (self.p / "payload" / n).read_text().splitlines() if l[:1] != "#" and " = " in l)
         a, w = conf("airplayd.conf"), conf("wlcpd.conf")
         self.assertEqual((a["cluster_enable"], a["cluster_map"], w["now_playing"], w["wcp_dir"], w["rg_mailbox_path"]), ("yes", "yes", "yes", "/ramdisk/wcp-rg", "/ramdisk/wcp-rg/latest.bin"))
-        self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"], a["keyframe_min_ms"]), ("1", "3", "13", "100"))   # 3: Karan's drives, v1.7.2-e
+        self.assertEqual((w["rg_mailbox_component"], a["alt_keyframe_frames"], a["prio_main"], a["keyframe_min_ms"], w["car_gps"]), ("1", "3", "13", "100", "yes"))   # 3: Karan's drives, v1.7.2-e
         self.assertEqual((a["map_control_port"], a["tap_guard_ms"]), ("7032", "150"))   # v1.7.1-e: dash zoom, tap guard
         geo = ("1010", "376", "202", "75", "202", "16", "606", "344") if P790 else ("800", "480", "160", "96", "160", "20", "480", "440")   # 791: the cable core's own, v1.7.2-e
         self.assertEqual(tuple(a.get(k, d) for k, d in zip(("alt_width", "alt_height", "alt_width_mm", "alt_height_mm", "alt_safe_x", "alt_safe_y", "alt_safe_w", "alt_safe_h"), geo)), geo)
         self.assertEqual(a["alt_fps"], "30" if P790 else "40")
         if not P790: self.assertEqual(a["alt_url"], "maps:/car/instrumentcluster/map?showETA=no&maneuverLayout=no&showSpeedLimit=no")
-        self.base("car"); self.act("install"); self.assertEqual((self.r / BRIDGE).read_bytes(), (self.p / "payload/altscreen-most-bridge").read_bytes())
+        self.base("car"); self.put(SUP, b"another supervisor").chmod(0o755); self.before = self.snap()   # not v1.5.5's: kept
+        self.assertIn("OPENWL_CLUSTER_SUPERVISOR_IS_NOT_V155_KEPT_AS_IT_IS", self.act("install")); self.assertEqual((self.r / SUP).read_bytes(), b"another supervisor"); self.act("uninstall"); self.original()
+        self.base("car"); self.act("install"); self.assertEqual(sha((self.r / SUP).read_bytes())[:8], "e04a6c54"); self.assertTrue(os.access(self.r / SUP, os.X_OK))
+        self.assertEqual((self.r / BRIDGE).read_bytes(), (self.p / "payload/altscreen-most-bridge").read_bytes())
         if P790:
             self.assertEqual(sha((self.r / BRIDGE).read_bytes())[:8], "6c5210ca"); self.assertEqual(sha((self.r / CORE).read_bytes())[:8], "97ccb829")
             self.assertEqual((self.r / PROF).read_bytes(), b"MU1367/790\n")
@@ -260,7 +276,7 @@ class T(unittest.TestCase):
 
     def test_logs_never_hold_secrets_and_removal_waits_for_the_phone(self):
         self.base("car"); self.act("install")
-        self.put("ramdisk/wlcp/run/x", b"IDENTITY"); self.put("ramdisk/wcp-rg/nowplaying.bin", b"SECRETNAME"); self.put("ramdisk/uitune-p1a.status", b"method=4\napp=SECRETNAME\nmedia_cover=/x/SECRETNAME.png\nerrors=0\n"); self.put("ramdisk/altscreen-most-bridge.log", b"bridge"); self.put("ramdisk/carplay-altstream.ready", b"openwl")
+        self.put("ramdisk/wlcp/run/x", b"IDENTITY"); self.put("ramdisk/wcp-rg/nowplaying.bin", b"SECRETNAME"); self.put("ramdisk/wcp-rg/car-position", b"SECRETNAME"); self.put("ramdisk/uitune-p1a.status", b"method=4\napp=SECRETNAME\nmedia_cover=/x/SECRETNAME.png\nerrors=0\n"); self.put("ramdisk/altscreen-most-bridge.log", b"bridge"); self.put("ramdisk/carplay-altstream.ready", b"openwl")
         self.put("mnt/persist/wlcp/pairing/keys", b"SECRETPASS")
         for a in ("check", "radio-test", "arm", "keep"): self.assertIn("UNKNOWN_ACTION", self.act(a, False))   # v1.7.0-e steps are gone
         self.assertIn("FLAG=HFP_DROP_ON", self.act("status")); self.act("logs")
