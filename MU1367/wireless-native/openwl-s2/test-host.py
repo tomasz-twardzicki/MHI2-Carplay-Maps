@@ -121,6 +121,52 @@ class T(unittest.TestCase):
                     saved = self.r / "mnt/app/carplay-mu1367-openwl-s2"
                     self.act("recover"); self.original(); self.assertEqual((saved / "STATE").read_text(), "removed\n")
 
+    def stop_before_prepared(self, keep_pairing=False):
+        self.base("car")
+        if keep_pairing:
+            self.put("mnt/persist/wlcp/KEPT_FOR_UPGRADE")
+            self.put("mnt/persist/wlcp/pairing/keys", b"pairing")
+            self.before = self.snap()
+        root = self.r / "mnt/app/carplay-mu1367-openwl-s2"
+        (self.sd / "failed-once").unlink(missing_ok=True)
+        self.tool("mv", '''state=$CPMAP_TEST_ROOT/mnt/app/carplay-mu1367-openwl-s2/STATE
+if [ "$2" = "$state" ] && [ "$1" = "$state.new" ] && [ "$(cat "$1")" = prepared ] &&
+   [ ! -e "$CPMAP_TEST_SD/failed-once" ];then
+    : > "$CPMAP_TEST_SD/failed-once"
+    exit 1
+fi
+exec /bin/mv "$@"''')
+        self.assertIn("PREPARE_TRANSACTION", self.act("install", False))
+        self.assertTrue((root / "BACKUPS_READY").is_file())
+        self.assertEqual((root / "STATE").read_text(), "collecting\n")
+        self.assertEqual((root / "STATE.new").read_text(), "prepared\n")
+        for name in ("stage", "installed.index", "installed.index.sha256"):
+            self.assertFalse((root / name).exists())
+        self.original()
+        self.reboot()
+        return root
+
+    def test_recover_when_prepared_rename_fails_after_sealing(self):
+        for keep in (False, True):
+            with self.subTest(keep_pairing=keep):
+                root = self.stop_before_prepared(keep)
+                self.assertIn("PREPARED_SNAPSHOT_RETAINED", self.act("recover"))
+                self.assertEqual((root / "STATE").read_text(), "removed\n")
+                self.original()
+                self.reboot()
+                self.act("install")
+                self.assertEqual((root / "STATE").read_text(), "installed\n")
+
+    def test_recover_when_sealed_collector_is_not_pristine(self):
+        saved = "mnt/app/carplay-mu1367-openwl-s2/"
+        for path in (BRIDGE, "mnt/app/wlcp/unknown", saved + "backup.index", saved + "installed.index", saved + "STATE.new"):
+            with self.subTest(path=path):
+                root = self.stop_before_prepared()
+                changed = self.put(path, b"foreign")
+                self.act("recover", False)
+                self.assertEqual((root / "STATE").read_text(), "collecting\n")
+                self.assertEqual(changed.read_bytes(), b"foreign")
+
     def test_refusals_change_nothing(self):
         def no(reason): s = self.snap(); self.assertIn(reason, self.act("install", False)); self.assertEqual(s, self.snap())
         self.base("car"); (self.r / "mnt/app/eso/bin/apps/btstack").write_bytes(b"x"); no("UNSUPPORTED_BLUETOOTH_BASE")

@@ -96,12 +96,19 @@ gps-on|gps-off|address-on|address-off)
  sync;say "OPENWL_$ACTION=OK from the next $WHEN";;
 uninstall|recover|upgrade)
  idle
- all_off
+ # Before staging, no runtime belongs to this install. Leave existing pairing and files alone.
+ OPENWL_SNAPSHOT_ONLY=no
+ if [ "$(state)" = collecting ] && [ -f "$SAVED/BACKUPS_READY" ] && [ ! -e "$SAVED/installed.index" ];then
+  export OPENWL_SNAPSHOT_ONLY=yes
+ else all_off;fi
  copy_logs
  C=$SAVED;[ -r "$C/control.sh" ] || C=$P
  A=$ACTION;[ "$A" = upgrade ] && { A=uninstall;[ "$(state)" = installed ] || A=recover; }
- control "$C" "$A" || die "CONTROLLER everything is switched off; restart, then run RECOVER"
- if [ "$(state)" = removed ] || [ "$(state)" = absent ];then
+ control "$C" "$A" || {
+  [ "$OPENWL_SNAPSHOT_ONLY" = no ] || die "CONTROLLER restart, then run RECOVER"
+  die "CONTROLLER everything is switched off; restart, then run RECOVER"
+ }
+ if [ "$OPENWL_SNAPSHOT_ONLY" = no ] && { [ "$(state)" = removed ] || [ "$(state)" = absent ]; };then
   rm -rf "$M/mnt/app/wlcp" "$M/mnt/ota/wlcp" || die LEFTOVER_FILES
   if [ "$ACTION" = upgrade ];then mkdir -p "$W" && : > "$W/KEPT_FOR_UPGRADE" || die CANNOT_KEEP_PAIRING
   else rm -rf "$W" || die LEFTOVER_FILES;fi

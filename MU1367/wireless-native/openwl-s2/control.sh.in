@@ -82,6 +82,22 @@ targets_match(){
   else check "$T" "$H" || return 1;fi
  done
 }
+sealed_before_staging(){
+ regular "$ROOT/STATE" || return 1
+ absent "$ROOT/stage" && absent "$ROOT/installed.index" && absent "$ROOT/installed.index.sha256" || return 1
+ if ! absent "$ROOT/STATE.new";then
+  regular "$ROOT/STATE.new" || return 1
+  # A failed rename can leave either the preparation or a previous recovery pending.
+  case "$(cat "$ROOT/STATE.new")" in prepared|removed) :;; *) return 1;;esac
+ fi
+ for K in $KEYS;do T=$(target "$K") && absent "$T.wcpn-new" || return 1;done
+ # Match the install preflight. Older actions remove these trees after a successful recovery.
+ absent "$APP/wlcp" && absent "$M/mnt/ota/wlcp" || return 1
+ absent "$M/mnt/persist/wlcp" || {
+  [ "${OPENWL_SNAPSHOT_ONLY:-}" = yes ] && parents "$M/mnt/persist/wlcp/KEPT_FOR_UPGRADE" &&
+   regular "$M/mnt/persist/wlcp/KEPT_FOR_UPGRADE" && absent "$M/mnt/persist/wlcp/ENABLED"
+ }
+}
 retain_collecting(){
  [ "$(cat "$ROOT/VERSION" 2>/dev/null)" = "$BUILD" ] && baseline_ok || return 1
  for K in $KEYS;do T=$(target "$K");parents "$T" && before_ok "$K" "$T" || return 1;done
@@ -148,12 +164,15 @@ mkdir "$LOCK" || fail LOCK_FAILED
 OWN=yes
 if [ "$ACTION" != install ];then
  [ "$(cat "$ROOT/VERSION" 2>/dev/null)" = "$BUILD" ] || fail WRONG_OR_MISSING_RECOVERY_BUILD
- if [ "$(cat "$ROOT/STATE" 2>/dev/null)" = collecting ] && ! regular "$ROOT/BACKUPS_READY";then
+ RECOVERY_STATE=$(cat "$ROOT/STATE" 2>/dev/null)
+ if [ "$RECOVERY_STATE" = collecting ] && ! regular "$ROOT/BACKUPS_READY";then
   retain_collecting || fail INCOMPLETE_SNAPSHOT_OR_PREIMAGE_CHANGED
   exit 0
  fi
  snapshot_ok || fail SNAPSHOT_CORRUPT_NO_FILES_CHANGED
- if [ "$(cat "$ROOT/STATE" 2>/dev/null)" = prepared ] && targets_match original;then
+ # The backup seal precedes the prepared rename. The receipt is written only after staging.
+ if [ "$RECOVERY_STATE" = collecting ] && sealed_before_staging;then RECOVERY_STATE=prepared;fi
+ if [ "$RECOVERY_STATE" = prepared ] && targets_match original;then
   mounts && state removed || fail PREPARED_RECOVERY_FAILED
   echo EXPERIMENTAL_PREPARED_SNAPSHOT_RETAINED_REBOOT_REQUIRED
   exit 0
