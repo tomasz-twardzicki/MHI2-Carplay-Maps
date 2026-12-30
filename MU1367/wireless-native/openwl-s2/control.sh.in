@@ -10,6 +10,8 @@ ROOT=$APP/@ROOT@
 LOCK=$M/ramdisk/.carplay-guidance-install-lock
 OWN=no
 WRITING=no
+NEW_WLCP=no
+NEW_BT=no
 BUILD=@BUILD@
 @TABLE@
 regular(){ [ -f "$1" ] && [ ! -L "$1" ]; }
@@ -103,8 +105,38 @@ restore(){
     mv "$T.wcpn-new" "$T" || return 1
   fi
  done
- drop_stages && targets_match original && state removed || return 1
+ drop_stages && targets_match original || return 1
+ # Only a live install knows which directories it created. Finish before publishing removed.
+ if [ "$ACTION" = install ];then
+  retain_empty_dirs || echo OPENWL_ROLLBACK_CHECK_WLCP_BEFORE_RETRY
+ fi
+ state removed || return 1
  echo OPENWL_SNAPSHOT_RESTORED_FULL_REBOOT_REQUIRED
+}
+empty_except(){
+ case $- in *f*) return 1;;esac
+ [ ! -L "$1" ] && [ -d "$1" ] && [ -r "$1" ] && [ -x "$1" ] || return 1
+ for ENTRY in "$1"/* "$1"/.[!.]* "$1"/..?*;do
+  [ "$ENTRY" = "$2" ] || absent "$ENTRY" || return 1
+ done
+}
+retain_empty_dirs(){
+ # Even an empty wlcp blocks INSTALL. Avoid depending on rmdir or deleting a tree.
+ [ "$NEW_WLCP" = yes ] || [ "$NEW_BT" = yes ] || return 0
+ parents "$APP/wlcp/bt" && parents "$ROOT/STATE" || return 1
+ N=0
+ while ! absent "$ROOT/rollback-dir-$N";do N=$((N+1));[ "$N" -lt 10000 ] || return 1;done
+ KEEP=
+ if [ "$NEW_BT" = yes ];then
+  KEEP=$APP/wlcp/bt
+  empty_except "$KEEP" "" || return 1
+ fi
+ if [ "$NEW_WLCP" = yes ];then
+  empty_except "$APP/wlcp" "$KEEP" || return 1
+  KEEP=$APP/wlcp
+ fi
+ # Stay on /mnt/app and outside the disposable stage.
+ absent "$ROOT/rollback-dir-$N" && mv "$KEEP" "$ROOT/rollback-dir-$N"
 }
 fail(){
  echo "OPENWL_FAIL=$1"
@@ -244,7 +276,10 @@ for K in $KEYS;do
  if [ "$H" = MISSING ];then absent "$T" || fail PREIMAGE_CHANGED
  else check "$T" "$H" || fail PREIMAGE_CHANGED;fi
  if regular "$ROOT/stage/$K";then
-  mkdir -p "${T%/*}" || fail TARGET_DIRECTORY
+  if [ "${T%/*}" = "$APP/wlcp/bt" ];then
+   if absent "$APP/wlcp";then mkdir "$APP/wlcp" || fail TARGET_DIRECTORY;NEW_WLCP=yes;fi
+   if absent "$APP/wlcp/bt";then mkdir "$APP/wlcp/bt" || fail TARGET_DIRECTORY;NEW_BT=yes;fi
+  else mkdir -p "${T%/*}" || fail TARGET_DIRECTORY;fi
   if regular "$T";then
    cp -p "$T" "$T.wcpn-new" && cat "$ROOT/stage/$K" > "$T.wcpn-new" || fail STAGE_WRITE
   else cp "$ROOT/stage/$K" "$T.wcpn-new" && chmod "$(mode "$K")" "$T.wcpn-new" || fail STAGE_WRITE;fi

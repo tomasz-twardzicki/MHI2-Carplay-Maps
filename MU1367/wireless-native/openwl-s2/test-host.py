@@ -111,12 +111,36 @@ class T(unittest.TestCase):
         norm = lambda s: [re.sub(r"\s", "", l) for l in s.splitlines()]
         self.assertEqual(norm(merged["car"][1]), norm(merged["test5"][1]))
 
+    def test_rollback_preserves_unexpected_wireless_entries(self):
+        self.tool("mv", '''case "$2" in
+ "$CPMAP_TEST_ROOT"/mnt/app/wlcp/bt/*)
+  echo foreign > "$CPMAP_TEST_ROOT/mnt/app/wlcp/$CPMAP_TEST_EXTRA";;
+esac
+exec /bin/mv "$@"''')
+        for extra in (".keep", "bt/..keep"):
+            with self.subTest(extra=extra):
+                self.base("car")
+                out = self.act("install", False, CPMAP_TEST_FAIL_AFTER_KEY="k00", CPMAP_TEST_EXTRA=extra)
+                self.assertIn("INJECTED_COMMIT_FAILURE", out)
+                self.assertIn("OPENWL_SNAPSHOT_RESTORED", out)
+                self.reboot()
+                self.assertIn("UNKNOWN_EARLIER_FILES", self.act("install", False))
+                self.assertEqual((self.r / "mnt/app/wlcp" / extra).read_text(), "foreign\n")
+
     def test_every_write_failure_and_power_cut_restores(self):
         keys = re.search(r"KEYS='(.*)'", (self.p / "control.sh").read_text()).group(1).split()
         for b in BASES:
             for k in keys:
                 with self.subTest(base=b, key=k):
-                    self.base(b); self.act("install", False, CPMAP_TEST_FAIL_AFTER_KEY=k); self.original()
+                    self.base(b)
+                    out = self.act("install", False, CPMAP_TEST_FAIL_AFTER_KEY=k)
+                    self.assertIn("INJECTED_COMMIT_FAILURE", out)
+                    self.assertIn("OPENWL_SNAPSHOT_RESTORED", out)
+                    self.assertNotIn("OPENWL_ROLLBACK_CHECK_WLCP_BEFORE_RETRY", out)
+                    self.original()
+                    # snap() only checks files. Even an empty wlcp blocks the next install.
+                    self.assertFalse(os.path.lexists(self.r / "mnt/app/wlcp"))
+                    self.reboot(); self.act("install")
                     self.base(b); self.act("install", False, CPMAP_TEST_INTERRUPT_AFTER_KEY=k)
                     saved = self.r / "mnt/app/carplay-mu1367-openwl-s2"
                     self.act("recover"); self.original(); self.assertEqual((saved / "STATE").read_text(), "removed\n")
