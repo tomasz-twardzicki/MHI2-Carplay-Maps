@@ -117,6 +117,7 @@ for B in car test5;do
  free r2-$B
  if CPMAP_TEST_FAIL_AFTER_KEY=k17 /bin/ksh $P/control.sh install $P;then die fault;fi
  originals $B
+ [ ! -e "$M/mnt/app/wlcp" ] && [ ! -L "$M/mnt/app/wlcp" ] || die rollback-dirs-$B
  free fault-$B
  if CPMAP_TEST_INTERRUPT_AFTER_KEY=k18 /bin/ksh $P/control.sh install $P;then die interrupt;fi
  R=$M/mnt/app/carplay-mu1367-openwl-s2
